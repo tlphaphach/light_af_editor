@@ -11,7 +11,7 @@ Welcome to **LightAF Editor**, a lightweight, portable Windows video & meme edit
 - **No extra software required** when using the portable release zip (`releases/LightAFEditor-v<version>-Portable.zip`)—both Node.js and FFmpeg are already bundled inside.
 
 ### Setup Steps (Portable Release)
-1. Download `LightAFEditor-v1.3.0-Portable.zip` from the [**GitHub Releases**](../../releases) page (or from `releases/`).
+1. Download `LightAFEditor-v1.4.0-Portable.zip` from the [**GitHub Releases**](../../releases) page (or from `releases/`).
 2. Right-click the `.zip` file → **Extract All...** and extract the `LightAFEditor` folder anywhere you like (Desktop, Documents, or a USB drive).
 3. Open the extracted folder and double-click **`LightAFEditor.exe`** to launch the editor.
 
@@ -35,7 +35,7 @@ The **Library** on the left panel is permanent—anything you add stays there ev
 - **Search**: Type in the search box to filter by name or category.
 - **Favorite (`★`)**: Click the star on any card to pin your go-to memes and sounds.
 - **Quick Preview (`▶`)**: Play any meme or sound effect right inside the Library without adding it to the timeline.
-- **Edit / Properties (`⋯`)**: Rename a clip, change its category (`Meme`, `SFX`, `Footage`, `Image`), view its **Media Properties** (format, resolution, duration, size, streams), or delete it from the Library.
+- **Edit / Properties (`⋯`)**: Rename a clip, change its category (`Meme`, `SFX`, `Footage`, `Image`), view its **Media Properties** (format, resolution, frame rate, duration, size, streams), or delete it from the Library.
 - **Multi-Select & Bulk Delete**:
   1. Hover over any Library card and check its bottom-left checkbox, or use **`Ctrl + Click`** (toggle) / **`Shift + Click`** (range) to select multiple items.
   2. Use the selection bar at the top of the Library to click **All**, **Clear**, or **🗑 Delete** to remove all selected items at once.
@@ -92,7 +92,7 @@ Click any clip on the timeline to open its settings in the right-hand **Clip Ins
 - **Speed (`0.1x–100x`)**: Adjust playback speed for video and audio clips using the logarithmic speed bar (or click **`1x`** to reset). Changing speed automatically scales the clip's duration on the timeline.
 - **Volume (`0%–200%`) & Mute**: Boost quiet sound effects or mute a video's original audio.
 - **Overlay Transform & Opacity (Video/Image clips)**: Adjust **Scale (`10%–500%`)**, **Position X**, **Position Y**, and **Opacity (`0%–100%`)** (or click **Reset**) to resize, position, and blend images or meme overlays anywhere on screen.
-- **Media Properties**: View the source file's format, resolution, duration, file size, and audio/video streams.
+- **Media Properties**: View the source file's format, resolution, frame rate, duration, file size, and audio/video streams.
 
 ---
 
@@ -108,18 +108,34 @@ Click any clip on the timeline to open its settings in the right-hand **Clip Ins
    - Hold **`Shift` + Right-Click** (or click **Show more options**) and select **Edit with LightAF Editor** at the top of the menu.
 3. The file is automatically imported into your persistent Library and added to the timeline (whether LightAF Editor was closed or already open).
 
+### Checking for Updates & Updating the App
+- **Automatic Startup Check**: Every time LightAF Editor starts, it automatically checks GitHub Releases for a newer stable version.
+- **Top-Bar Update Button**: The update button in the top-right bar shows one of four states:
+  - **`Check for update`**: Click anytime to check manually (also shown if you are offline).
+  - **`Checking for update`**: Currently checking for a newer version.
+  - **`Up to date`**: You are on the latest release (click to check again).
+  - **`Update available`**: Highlighted with a green indicator when a newer release is found.
+- **Installing an Update**:
+  1. Click **`Update available`** to view the new version number and release notes.
+  2. Click **`Install & Restart`** (or **`Save & Update`** / **`Update Anyway`** if you have clips on your timeline) to download and apply the update automatically.
+  3. LightAF Editor restarts into the new version while keeping your entire portable Library (`data/`) and exported videos (`exports/`) intact.
+
 ### Saving & Loading Projects
 - Click **Save** to store your current timeline in `data/projects/`.
 - Click **Projects** to load or delete saved projects.
 - Click **New** to clear the timeline for a fresh video *(your Library is always kept intact)*.
 
-### Exporting Your Video (Up to 4K)
-1. Choose your output resolution from the dropdown next to the project name:
+### Exporting Your Video (60fps & Upscaling up to 4K)
+1. Choose your canvas aspect ratio and base resolution from the dropdown next to the project name:
    - `16:9` — **720p HD**, **1080p FHD**, **2K QHD (`2560×1440`)**, or **4K UHD (`3840×2160`)**
    - `9:16` — **1080p Shorts/TikTok**, **2K Vertical**, or **4K Vertical**
    - `1:1` — **Square (`1080×1080`)**
-2. Click **`Export MP4`** and wait for FFmpeg to render.
-3. Once complete, click **Download MP4** or **Open Exports Folder** (saved in `exports/`).
+2. Click **`Export MP4`** to open the **Export Settings** dialog:
+   - **Frame Rate**: Defaults to **Auto (Match Source)**, which automatically retains and exports at **60 fps** whenever your timeline contains 60fps footage (and **30 fps** otherwise). You can also manually pick **60 fps**, **30 fps**, or **24 fps**.
+   - **Output Upscale**: Keep **Off (Canvas Resolution)** or upscale your output using **1.5x Upscale**, **2x Upscale**, **1080p (Full HD)**, **2K (1440p QHD)**, or **4K (2160p UHD)** while preserving your aspect ratio (capped at `4096px` max edge).
+   - **Upscale Quality**: When upscaling is enabled, choose **Lanczos + Detail Sharpen (CAS)** (default), **Lanczos + Strong Sharpen (CAS)**, or **Lanczos Only (Smooth)**. Text overlays render natively crisp at the final upscaled resolution.
+3. Review the live **Output Resolution** and **Output Frame Rate** summary, then click **`Start Export`** and wait for FFmpeg to render.
+4. Once complete, click **`Download MP4`**, **`Open Exports Folder`** (saved in `exports/`), or **`Export Again`** to render with different settings.
 
 ---
 

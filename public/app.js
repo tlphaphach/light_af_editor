@@ -33,6 +33,9 @@
       width: 1280,
       height: 720,
       fps: 30,
+      exportFps: 'auto',
+      upscaleMode: 'off',
+      upscaleSharpen: 'cas',
       tracks: cloneDefaultTracks(),
       clips: [],
     },
@@ -220,10 +223,12 @@
     }
     const ext = (item.originalName || item.filename || '').split('.').pop().toUpperCase() || item.mediaType.toUpperCase();
     const res = item.width && item.height ? `${item.width} × ${item.height}` : '—';
+    const fpsStr = item.mediaType === 'video' && item.fps ? `${item.fps} fps` : '—';
     const streams = [item.hasVideo ? 'Video' : null, item.hasAudio ? 'Audio' : null].filter(Boolean).join(' + ') || item.mediaType;
     container.innerHTML = `
       <div class="prop-row"><span class="prop-key">Format</span><span class="prop-val">${escapeHtml(ext)} (${escapeHtml(item.mediaType)})</span></div>
       <div class="prop-row"><span class="prop-key">Resolution</span><span class="prop-val">${escapeHtml(res)}</span></div>
+      <div class="prop-row"><span class="prop-key">Frame Rate</span><span class="prop-val">${escapeHtml(fpsStr)}</span></div>
       <div class="prop-row"><span class="prop-key">Duration</span><span class="prop-val">${formatTime(item.duration)}</span></div>
       <div class="prop-row"><span class="prop-key">Size</span><span class="prop-val">${formatBytes(item.size)}</span></div>
       <div class="prop-row"><span class="prop-key">Streams</span><span class="prop-val">${escapeHtml(streams)}</span></div>
@@ -2108,6 +2113,9 @@
           if (d.project) {
             pausePlayback();
             state.project = d.project;
+            if (state.project.exportFps === undefined) state.project.exportFps = 'auto';
+            if (state.project.upscaleMode === undefined) state.project.upscaleMode = 'off';
+            if (state.project.upscaleSharpen === undefined) state.project.upscaleSharpen = 'cas';
             ensureProjectTracks(state.project);
             setSelectedClips([]);
             state.selectedTrackIds = [];
@@ -2131,21 +2139,159 @@
     $('projectsModal').classList.remove('hidden');
   }
 
+  function detectTimelineMaxVideoFps() {
+    const mutedTracks = new Set(state.project.tracks.filter((t) => t.muted).map((t) => t.id));
+    let maxFps = 0;
+    for (const c of state.project.clips) {
+      if (c.clipType === 'text') continue;
+      if (!c.track || mutedTracks.has(c.track) || !c.track.startsWith('V')) continue;
+      const item = getLibItem(c.libraryId);
+      if (!item || item.mediaType !== 'video') continue;
+      const f = Number(item.fps || 0);
+      if (Number.isFinite(f) && f > maxFps) maxFps = f;
+    }
+    return maxFps;
+  }
+
+  function computeExportPreview(exportFps, upscaleMode) {
+    const baseW = state.project.width || 1280;
+    const baseH = state.project.height || 720;
+    const roundEven = (v) => Math.max(2, Math.round(v / 2) * 2);
+
+    const maxSourceFps = detectTimelineMaxVideoFps();
+    const autoFps = maxSourceFps >= 50 ? 60 : 30;
+    const resolvedFps = exportFps === 'auto' ? autoFps : parseInt(exportFps, 10) || 30;
+
+    let mult = 1;
+    if (upscaleMode === '1.5x') mult = 1.5;
+    else if (upscaleMode === '2x') mult = 2;
+    else if (upscaleMode === '1080p') mult = Math.max(1, 1080 / Math.min(baseW, baseH));
+    else if (upscaleMode === '1440p') mult = Math.max(1, 1440 / Math.min(baseW, baseH));
+    else if (upscaleMode === '2160p') mult = Math.max(1, 2160 / Math.min(baseW, baseH));
+
+    let targetW = baseW * mult;
+    let targetH = baseH * mult;
+    let capped = false;
+    const MAX_DIM = 4096;
+    const maxEdge = Math.max(targetW, targetH);
+    if (maxEdge > MAX_DIM) {
+      const capRatio = MAX_DIM / maxEdge;
+      targetW *= capRatio;
+      targetH *= capRatio;
+      capped = true;
+    }
+
+    const outW = roundEven(targetW);
+    const outH = roundEven(targetH);
+    return {
+      baseW,
+      baseH,
+      outW,
+      outH,
+      upscaled: outW > baseW || outH > baseH,
+      capped,
+      maxSourceFps,
+      autoFps,
+      resolvedFps,
+    };
+  }
+
+  function updateExportSummary() {
+    const fpsSel = $('exportFpsSelect');
+    const upSel = $('exportUpscaleSelect');
+    const sharpSel = $('exportSharpenSelect');
+    const sharpGroup = $('exportSharpenGroup');
+    const summaryBox = $('exportSummaryBox');
+    if (!fpsSel || !upSel || !summaryBox) return;
+
+    const exportFps = fpsSel.value;
+    const upscaleMode = upSel.value;
+    const info = computeExportPreview(exportFps, upscaleMode);
+
+    const autoOpt = $('exportFpsAutoOpt');
+    if (autoOpt) {
+      autoOpt.textContent =
+        info.maxSourceFps >= 50
+          ? `Auto — ${info.autoFps} fps (60fps footage detected)`
+          : `Auto — ${info.autoFps} fps (Match Source)`;
+    }
+
+    if (sharpGroup) {
+      sharpGroup.classList.toggle('hidden', upscaleMode === 'off');
+    }
+
+    const resText = info.upscaled
+      ? `${info.baseW} × ${info.baseH} → ${info.outW} × ${info.outH}`
+      : `${info.outW} × ${info.outH}`;
+    const fpsNote =
+      exportFps === 'auto' && info.maxSourceFps >= 50
+        ? `${info.resolvedFps} fps (Retained from ${info.maxSourceFps}fps footage)`
+        : `${info.resolvedFps} fps`;
+
+    let noteHtml = '';
+    if (info.capped) {
+      noteHtml = `<div class="export-summary-note">Output capped at 4096px max edge to keep CPU encoding practical.</div>`;
+    } else if (upscaleMode !== 'off' && !info.upscaled) {
+      noteHtml = `<div class="export-summary-note">Canvas is already at or above this target resolution — exporting at native canvas size with Lanczos scaling.</div>`;
+    } else if (info.upscaled) {
+      const sharpLabel = sharpSel ? sharpSel.options[sharpSel.selectedIndex].text : 'Lanczos';
+      noteHtml = `<div class="export-summary-note">Text overlays render natively at ${info.outW}×${info.outH}; media uses ${escapeHtml(sharpLabel)}.</div>`;
+    }
+
+    summaryBox.innerHTML = `
+      <div class="prop-row"><span class="prop-key">Output Resolution</span><span class="prop-val">${escapeHtml(resText)}</span></div>
+      <div class="prop-row"><span class="prop-key">Output Frame Rate</span><span class="prop-val">${escapeHtml(fpsNote)}</span></div>
+      ${noteHtml}
+    `;
+  }
+
+  let activeExportPoll = null;
+
+  function openExportModal() {
+    if (!state.project.clips.length) {
+      return showToast('Add at least one clip to the timeline before exporting.');
+    }
+    pausePlayback();
+    $('exportModalTitle').textContent = 'Export Settings';
+    $('exportConfigView').classList.remove('hidden');
+    $('exportProgressView').classList.add('hidden');
+    $('exportFpsSelect').value = String(state.project.exportFps || 'auto');
+    $('exportUpscaleSelect').value = state.project.upscaleMode || 'off';
+    $('exportSharpenSelect').value = state.project.upscaleSharpen || 'cas';
+    updateExportSummary();
+    $('exportModal').classList.remove('hidden');
+  }
+
   async function startExport() {
     if (!state.project.clips.length) {
       return showToast('Add at least one clip to the timeline before exporting.');
     }
     pausePlayback();
     state.project.name = $('projectName').value.trim() || 'Untitled Video';
+    const rawFps = $('exportFpsSelect').value;
+    state.project.exportFps = rawFps === 'auto' ? 'auto' : parseInt(rawFps, 10) || 30;
+    state.project.upscaleMode = $('exportUpscaleSelect').value || 'off';
+    state.project.upscaleSharpen = $('exportSharpenSelect').value || 'cas';
+
+    const info = computeExportPreview(String(state.project.exportFps), state.project.upscaleMode);
+    state.project.fps = info.resolvedFps;
 
     const modal = $('exportModal');
     const bar = $('exportProgressBar');
     const statusText = $('exportStatusText');
     const doneActions = $('exportDoneActions');
+    $('exportModalTitle').textContent = 'Exporting Video';
+    $('exportConfigView').classList.add('hidden');
+    $('exportProgressView').classList.remove('hidden');
     bar.style.width = '3%';
-    statusText.textContent = 'Starting FFmpeg render...';
+    statusText.textContent = `Starting FFmpeg render (${info.outW}×${info.outH} @ ${info.resolvedFps}fps)...`;
     doneActions.classList.add('hidden');
     modal.classList.remove('hidden');
+
+    if (activeExportPoll) {
+      clearInterval(activeExportPoll);
+      activeExportPoll = null;
+    }
 
     const res = await fetch('/api/export', {
       method: 'POST',
@@ -2158,20 +2304,24 @@
     }
     const { jobId } = await res.json();
 
-    const poll = setInterval(async () => {
+    activeExportPoll = setInterval(async () => {
       const r = await fetch(`/api/export/${jobId}`);
       const job = await r.json();
       bar.style.width = `${job.progress || 0}%`;
       statusText.textContent = job.message || 'Rendering...';
 
       if (job.status === 'done') {
-        clearInterval(poll);
+        clearInterval(activeExportPoll);
+        activeExportPoll = null;
+        $('exportModalTitle').textContent = 'Export Complete';
         const dl = $('btnDownloadExport');
         dl.href = job.downloadUrl;
         dl.download = job.filename;
         doneActions.classList.remove('hidden');
       } else if (job.status === 'error') {
-        clearInterval(poll);
+        clearInterval(activeExportPoll);
+        activeExportPoll = null;
+        $('exportModalTitle').textContent = 'Export Failed';
         statusText.textContent = `Error: ${job.error || 'Export failed'}`;
       }
     }, 500);
@@ -2233,6 +2383,9 @@
         width: 1280,
         height: 720,
         fps: 30,
+        exportFps: 'auto',
+        upscaleMode: 'off',
+        upscaleSharpen: 'cas',
         tracks: cloneDefaultTracks(),
         clips: [],
       };
@@ -2251,9 +2404,18 @@
     $('btnProjectsModal').addEventListener('click', openProjectsModal);
     $('btnCloseProjects').addEventListener('click', () => $('projectsModal').classList.add('hidden'));
 
-    $('btnExport').addEventListener('click', startExport);
+    $('btnExport').addEventListener('click', openExportModal);
+    $('btnStartExport').addEventListener('click', startExport);
+    $('btnCancelExportConfig').addEventListener('click', () => $('exportModal').classList.add('hidden'));
+    $('btnExportAgain').addEventListener('click', openExportModal);
+    $('exportFpsSelect').addEventListener('change', updateExportSummary);
+    $('exportUpscaleSelect').addEventListener('change', updateExportSummary);
+    $('exportSharpenSelect').addEventListener('change', updateExportSummary);
     $('btnCloseExport').addEventListener('click', () => $('exportModal').classList.add('hidden'));
     $('btnOpenExportsFolder').addEventListener('click', () => fetch('/api/open-exports', { method: 'POST' }));
+
+    // App Updates
+    initUpdateControls();
 
     // Transport
     $('btnPlayPause').addEventListener('click', togglePlay);
@@ -2456,6 +2618,206 @@
     });
   }
 
+  // --- App Update Checker & In-Place Updater ---
+  const updateUiState = {
+    status: 'idle', // idle | checking | up-to-date | available
+    info: null,
+    installing: false,
+    pollTimer: null,
+  };
+
+  function setUpdateButtonState(nextState) {
+    updateUiState.status = nextState;
+    const btn = $('btnCheckUpdate');
+    const label = $('updateBtnLabel');
+    const dot = $('updateDot');
+    if (!btn || !label || !dot) return;
+
+    btn.classList.remove('has-update', 'up-to-date');
+    dot.classList.add('hidden');
+
+    if (nextState === 'checking') {
+      label.textContent = 'Checking for update';
+      btn.disabled = true;
+      btn.title = 'Checking GitHub Releases for updates...';
+    } else if (nextState === 'up-to-date') {
+      label.textContent = 'Up to date';
+      btn.disabled = false;
+      btn.classList.add('up-to-date');
+      const v = updateUiState.info?.currentVersion ? `v${updateUiState.info.currentVersion}` : 'latest version';
+      btn.title = `Running ${v} — click to check again`;
+    } else if (nextState === 'available') {
+      label.textContent = 'Update available';
+      btn.disabled = false;
+      btn.classList.add('has-update');
+      dot.classList.remove('hidden');
+      const v = updateUiState.info?.latestVersion ? `v${updateUiState.info.latestVersion}` : 'new version';
+      btn.title = `Update ${v} is available — click to view details & install`;
+    } else {
+      label.textContent = 'Check for update';
+      btn.disabled = false;
+      btn.title = 'Check for app updates';
+    }
+  }
+
+  async function checkForUpdates({ silent = false } = {}) {
+    if (updateUiState.status === 'checking' || updateUiState.installing) return;
+    setUpdateButtonState('checking');
+    try {
+      const res = await fetch('/api/update/check');
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Could not reach update server');
+      }
+      updateUiState.info = data;
+      if (data.updateAvailable) {
+        setUpdateButtonState('available');
+        showToast(`Update v${data.latestVersion} is available! Click "Update available" to install.`, 4200);
+      } else {
+        setUpdateButtonState('up-to-date');
+        if (!silent) {
+          showToast(`You're up to date (v${data.currentVersion}).`);
+        }
+      }
+    } catch (err) {
+      setUpdateButtonState('idle');
+      if (!silent) {
+        showToast(`Update check failed: ${err.message || 'Offline or unavailable'}`);
+      }
+    }
+  }
+
+  function openUpdateModal() {
+    const info = updateUiState.info;
+    if (!info || !info.updateAvailable) return;
+
+    $('updateModalTitle').textContent = `Update Available — v${info.latestVersion}`;
+    $('updateInfoView').classList.remove('hidden');
+    $('updateProgressView').classList.add('hidden');
+    $('btnCloseUpdate').classList.remove('hidden');
+
+    const dateStr = info.publishedAt ? new Date(info.publishedAt).toLocaleDateString() : '—';
+    const sizeStr = info.assetSize ? formatBytes(info.assetSize) : '—';
+    $('updateVersionBox').innerHTML = `
+      <div class="prop-row"><span class="prop-key">Current Version</span><span class="prop-val">v${escapeHtml(info.currentVersion)}</span></div>
+      <div class="prop-row"><span class="prop-key">Latest Version</span><span class="prop-val">v${escapeHtml(info.latestVersion)}</span></div>
+      <div class="prop-row"><span class="prop-key">Published</span><span class="prop-val">${escapeHtml(dateStr)}</span></div>
+      <div class="prop-row"><span class="prop-key">Package Size</span><span class="prop-val">${escapeHtml(sizeStr)}</span></div>
+    `;
+
+    $('updateReleaseNotes').textContent = info.releaseNotes || 'No release notes provided for this version.';
+
+    const hasClips = state.project.clips.length > 0;
+    const canSelf = Boolean(info.canSelfUpdate);
+
+    $('updateGitNotice').classList.toggle('hidden', !info.isGitRepo);
+    $('updateUnsavedWarn').classList.toggle('hidden', !canSelf || !hasClips);
+
+    const ghLink = $('btnUpdateGithubLink');
+    ghLink.href = info.releaseUrl || 'https://github.com/tlphaphach/light_af_editor/releases';
+    ghLink.classList.toggle('hidden', canSelf);
+
+    $('btnInstallUpdate').classList.toggle('hidden', !canSelf || hasClips);
+    $('btnSaveAndUpdate').classList.toggle('hidden', !canSelf || !hasClips);
+    $('btnUpdateAnyway').classList.toggle('hidden', !canSelf || !hasClips);
+    $('btnUpdateLater').textContent = canSelf ? 'Later' : 'Close';
+
+    $('updateModal').classList.remove('hidden');
+  }
+
+  async function startAppUpdate({ saveFirst = false } = {}) {
+    if (updateUiState.installing) return;
+    if (saveFirst) {
+      await saveProject();
+    }
+    pausePlayback();
+    updateUiState.installing = true;
+
+    $('updateModalTitle').textContent = 'Installing Update';
+    $('updateInfoView').classList.add('hidden');
+    $('updateProgressView').classList.remove('hidden');
+    $('btnCloseUpdate').classList.add('hidden');
+    $('updateProgressBar').style.width = '4%';
+    $('updateStatusText').textContent = 'Starting update download...';
+
+    try {
+      const res = await fetch('/api/update/install', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to start update');
+      }
+    } catch (err) {
+      updateUiState.installing = false;
+      $('btnCloseUpdate').classList.remove('hidden');
+      $('updateModalTitle').textContent = 'Update Failed';
+      $('updateStatusText').textContent = `Error: ${err.message || 'Update failed'}`;
+      return;
+    }
+
+    if (updateUiState.pollTimer) clearInterval(updateUiState.pollTimer);
+    let sawRestarting = false;
+    updateUiState.pollTimer = setInterval(async () => {
+      try {
+        const r = await fetch('/api/update/status');
+        const st = await r.json();
+        $('updateProgressBar').style.width = `${st.progress || 0}%`;
+        $('updateStatusText').textContent = st.message || 'Updating...';
+
+        if (st.status === 'restarting') {
+          sawRestarting = true;
+          clearInterval(updateUiState.pollTimer);
+          updateUiState.pollTimer = null;
+          $('updateModalTitle').textContent = 'Restarting...';
+          $('updateProgressBar').style.width = '100%';
+          $('updateStatusText').textContent = 'Applying update and restarting LightAF Editor...';
+          setTimeout(() => {
+            try {
+              window.close();
+            } catch {}
+          }, 1500);
+        } else if (st.status === 'error') {
+          clearInterval(updateUiState.pollTimer);
+          updateUiState.pollTimer = null;
+          updateUiState.installing = false;
+          $('btnCloseUpdate').classList.remove('hidden');
+          $('updateModalTitle').textContent = 'Update Failed';
+          $('updateStatusText').textContent = `Error: ${st.error || 'Update failed'}`;
+        }
+      } catch {
+        // Server closed to apply update
+        clearInterval(updateUiState.pollTimer);
+        updateUiState.pollTimer = null;
+        if (sawRestarting || updateUiState.installing) {
+          $('updateModalTitle').textContent = 'Restarting...';
+          $('updateProgressBar').style.width = '100%';
+          $('updateStatusText').textContent = 'Applying update and restarting LightAF Editor...';
+          setTimeout(() => {
+            try {
+              window.close();
+            } catch {}
+          }, 1200);
+        }
+      }
+    }, 400);
+  }
+
+  function initUpdateControls() {
+    $('btnCheckUpdate').addEventListener('click', () => {
+      if (updateUiState.status === 'available') {
+        openUpdateModal();
+      } else {
+        checkForUpdates({ silent: false });
+      }
+    });
+    $('btnCloseUpdate').addEventListener('click', () => {
+      if (!updateUiState.installing) $('updateModal').classList.add('hidden');
+    });
+    $('btnUpdateLater').addEventListener('click', () => $('updateModal').classList.add('hidden'));
+    $('btnInstallUpdate').addEventListener('click', () => startAppUpdate({ saveFirst: false }));
+    $('btnSaveAndUpdate').addEventListener('click', () => startAppUpdate({ saveFirst: true }));
+    $('btnUpdateAnyway').addEventListener('click', () => startAppUpdate({ saveFirst: false }));
+  }
+
   // --- Boot ---
   initControls();
   bindInspectorInputs();
@@ -2467,4 +2829,5 @@
   loadLibrary().then(handleInitialImportParam);
   renderTimeline();
   drawPreviewFrame();
+  checkForUpdates({ silent: true });
 })();

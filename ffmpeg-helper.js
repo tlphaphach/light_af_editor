@@ -59,7 +59,7 @@ function resolveWindowsFont(fontFamily, bold, italic) {
 
 /**
  * Probe media file using `ffmpeg -i` (avoids needing a separate ffprobe binary).
- * Returns { duration, width, height, hasVideo, hasAudio }.
+ * Returns { duration, width, height, fps, hasVideo, hasAudio }.
  */
 function probeMedia(filePath) {
   return new Promise((resolve) => {
@@ -85,10 +85,21 @@ function probeMedia(filePath) {
         height = parseInt(resMatch[2], 10);
       }
 
+      let fps = 0;
+      const videoLine = text.split(/\r?\n/).find((l) => /Stream\s+#\d+:\d+.*Video:/i.test(l)) || '';
+      const fpsMatch = videoLine.match(/(\d+(?:\.\d+)?)\s*fps\b/i) || videoLine.match(/(\d+(?:\.\d+)?)\s*tbr\b/i);
+      if (fpsMatch) {
+        const parsedFps = parseFloat(fpsMatch[1]);
+        if (Number.isFinite(parsedFps) && parsedFps > 0 && parsedFps <= 240) {
+          fps = Math.round(parsedFps * 100) / 100;
+        }
+      }
+
       resolve({
         duration: Number.isFinite(duration) ? duration : 0,
         width,
         height,
+        fps,
         hasVideo,
         hasAudio,
       });
@@ -142,9 +153,92 @@ function buildAtempoFilters(speed) {
   return filters;
 }
 
+function roundEven(val) {
+  return Math.max(2, Math.round(val / 2) * 2);
+}
+
+/**
+ * Resolve the target export frame rate.
+ * Retains 60fps when `exportFps` is 'auto' and any active visual video clip is >= 50fps.
+ */
+function resolveExportFps(project, libraryMap) {
+  const requested = project.exportFps !== undefined ? project.exportFps : project.fps;
+  if (requested !== undefined && requested !== null && requested !== 'auto') {
+    const num = Number(requested);
+    if (Number.isFinite(num) && num >= 10 && num <= 120) {
+      return Math.round(num);
+    }
+  }
+
+  const tracks = Array.isArray(project.tracks) ? project.tracks : [];
+  const mutedTracks = new Set(tracks.filter((t) => t.muted).map((t) => t.id));
+  const clips = Array.isArray(project.clips) ? project.clips : [];
+
+  let maxSourceFps = 0;
+  for (const c of clips) {
+    if (c.clipType === 'text') continue;
+    if (!c.track || mutedTracks.has(c.track) || !c.track.startsWith('V')) continue;
+    const item = libraryMap.get(c.libraryId);
+    if (!item || item.mediaType !== 'video') continue;
+    const f = Number(item.fps || 0);
+    if (Number.isFinite(f) && f > maxSourceFps) maxSourceFps = f;
+  }
+
+  return maxSourceFps >= 50 ? 60 : 30;
+}
+
+/**
+ * Resolve final output dimensions for a given upscale mode while preserving aspect ratio.
+ * Caps the longest edge at 4096px to keep CPU encoding practical.
+ */
+function resolveExportDimensions(baseW, baseH, upscaleMode) {
+  const w = Math.max(2, Number(baseW) || 1280);
+  const h = Math.max(2, Number(baseH) || 720);
+  const mode = String(upscaleMode || 'off').toLowerCase();
+
+  if (mode === 'off' || mode === 'none' || mode === '1x') {
+    return { width: roundEven(w), height: roundEven(h), scaleFactor: 1, upscaled: false, capped: false };
+  }
+
+  const MAX_DIM = 4096;
+  let mult = 1;
+  if (mode === '1.5x') {
+    mult = 1.5;
+  } else if (mode === '2x') {
+    mult = 2;
+  } else if (mode === '1080p') {
+    mult = Math.max(1, 1080 / Math.min(w, h));
+  } else if (mode === '1440p' || mode === '2k') {
+    mult = Math.max(1, 1440 / Math.min(w, h));
+  } else if (mode === '2160p' || mode === '4k') {
+    mult = Math.max(1, 2160 / Math.min(w, h));
+  }
+
+  let targetW = w * mult;
+  let targetH = h * mult;
+  let capped = false;
+  const maxEdge = Math.max(targetW, targetH);
+  if (maxEdge > MAX_DIM) {
+    const capRatio = MAX_DIM / maxEdge;
+    targetW *= capRatio;
+    targetH *= capRatio;
+    capped = true;
+  }
+
+  const outW = roundEven(targetW);
+  const outH = roundEven(targetH);
+  return {
+    width: outW,
+    height: outH,
+    scaleFactor: outW / w,
+    upscaled: outW > w || outH > h,
+    capped,
+  };
+}
+
 /**
  * Render the timeline project to an MP4 file using FFmpeg.
- * @param {Object} project - { width, height, fps, clips: [...] }
+ * @param {Object} project - { width, height, fps, exportFps, upscaleMode, upscaleSharpen, clips: [...] }
  * @param {Map<string, Object>} libraryMap - id -> library item
  * @param {string} libraryDir - path to data/library
  * @param {string} outputPath - destination mp4 path
@@ -152,9 +246,15 @@ function buildAtempoFilters(speed) {
  */
 function exportTimeline(project, libraryMap, libraryDir, outputPath, onProgress) {
   return new Promise((resolve, reject) => {
-    const width = project.width || 1280;
-    const height = project.height || 720;
-    const fps = project.fps || 30;
+    const baseWidth = project.width || 1280;
+    const baseHeight = project.height || 720;
+    const upscaleMode = project.upscaleMode || 'off';
+    const upscaleSharpen = project.upscaleSharpen || 'cas';
+    const dims = resolveExportDimensions(baseWidth, baseHeight, upscaleMode);
+    const width = dims.width;
+    const height = dims.height;
+    const scaleFactor = dims.scaleFactor;
+    const fps = resolveExportFps(project, libraryMap);
     const clips = Array.isArray(project.clips) ? project.clips : [];
 
     if (clips.length === 0) {
@@ -257,10 +357,11 @@ function exportTimeline(project, libraryMap, libraryDir, outputPath, onProgress)
         const escapedTxtPath = txtPath.replace(/\\/g, '/').replace(/^([A-Za-z]):/, '$1\\:');
 
         const fontFile = resolveWindowsFont(c.fontFamily, c.bold !== false, !!c.italic);
-        const fontSize = Math.max(10, c.fontSize || 64);
+        const fontSize = Math.max(10, Math.round((c.fontSize || 64) * scaleFactor));
         const fontColor = (c.color || '#ffffff').replace('#', '0x');
         const strokeColor = (c.strokeColor || '#000000').replace('#', '0x');
-        const strokeW = c.strokeWidth !== undefined ? c.strokeWidth : 3;
+        const strokeW = Math.round((c.strokeWidth !== undefined ? c.strokeWidth : 3) * scaleFactor);
+        const boxBorderW = Math.max(4, Math.round(12 * scaleFactor));
         const bgOpacity = Math.max(0, Math.min(1, (c.bgOpacity || 0) / 100));
         const bgColor = (c.bgColor || '#000000').replace('#', '0x');
 
@@ -285,7 +386,7 @@ function exportTimeline(project, libraryMap, libraryDir, outputPath, onProgress)
         if (bgOpacity > 0) {
           dtParts.push('box=1');
           dtParts.push(`boxcolor=${bgColor}@${bgOpacity.toFixed(2)}`);
-          dtParts.push('boxborderw=12');
+          dtParts.push(`boxborderw=${boxBorderW}`);
         }
         dtParts.push(`x=(w-text_w)/2+(w*${(posX / 100).toFixed(4)})`);
         dtParts.push(`y=(h-text_h)/2+(h*${(posY / 100).toFixed(4)})`);
@@ -314,16 +415,32 @@ function exportTimeline(project, libraryMap, libraryDir, outputPath, onProgress)
       const rawLabel = `[v_raw_${vStep}]`;
       const nextLabel = `[v_out_${vStep}]`;
 
+      const scaleFlags = 'lanczos+accurate_rnd+full_chroma_int';
+      const isClipUpscaled =
+        dims.upscaled ||
+        (item.width > 0 && item.height > 0 && (targetW > item.width || targetH > item.height));
+      const casStrength =
+        upscaleMode !== 'off' && isClipUpscaled
+          ? upscaleSharpen === 'cas-strong'
+            ? 0.7
+            : upscaleSharpen === 'cas'
+            ? 0.4
+            : 0
+          : 0;
+
       const vFilters = [];
       if (item.mediaType === 'image') {
-        vFilters.push(`scale=${targetW}:${targetH}:force_original_aspect_ratio=decrease`, 'format=rgba');
+        vFilters.push(`scale=${targetW}:${targetH}:force_original_aspect_ratio=decrease:flags=${scaleFlags}`);
+        if (casStrength > 0) vFilters.push(`cas=strength=${casStrength}`);
+        vFilters.push('format=rgba');
       } else {
         vFilters.push(
           `trim=start=${inPt.toFixed(3)}:duration=${srcDur.toFixed(3)}`,
           speed !== 1 ? `setpts=(PTS-STARTPTS)/${speed.toFixed(4)}` : 'setpts=PTS-STARTPTS',
-          `scale=${targetW}:${targetH}:force_original_aspect_ratio=decrease`,
-          'format=rgba'
+          `scale=${targetW}:${targetH}:force_original_aspect_ratio=decrease:flags=${scaleFlags}`
         );
+        if (casStrength > 0) vFilters.push(`cas=strength=${casStrength}`);
+        vFilters.push('format=rgba');
       }
 
       if (opacity < 1) {
@@ -412,7 +529,7 @@ function exportTimeline(project, libraryMap, libraryDir, outputPath, onProgress)
       '-preset',
       'veryfast',
       '-crf',
-      '20',
+      dims.upscaled ? '18' : '20',
       '-pix_fmt',
       'yuv420p',
       '-r',
@@ -436,7 +553,7 @@ function exportTimeline(project, libraryMap, libraryDir, outputPath, onProgress)
       if (match) {
         const outSec = parseInt(match[1], 10) / 1_000_000;
         const pct = Math.min(99, Math.max(1, Math.round((outSec / totalDuration) * 100)));
-        if (onProgress) onProgress(pct, `Rendering... ${pct}%`);
+        if (onProgress) onProgress(pct, `Rendering ${width}×${height} @ ${fps}fps... ${pct}%`);
       }
     });
 
@@ -473,5 +590,7 @@ function exportTimeline(project, libraryMap, libraryDir, outputPath, onProgress)
 module.exports = {
   probeMedia,
   generateThumbnail,
+  resolveExportFps,
+  resolveExportDimensions,
   exportTimeline,
 };

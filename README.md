@@ -9,6 +9,7 @@ A lightweight, portable Windows video & meme editor with a **persistent Meme & S
 ## Features
 
 - **Portable & Zero-Bloat**: Runs directly from a single folder on Windows via `LightAFEditor.exe` (opens in a standalone Microsoft Edge app window). All media, thumbnails, projects, and exports stay inside the folder.
+- **Built-In App Updater**: Automatically checks GitHub Releases on every startup with a 4-state top-bar button (**`Check for update`** / **`Checking for update`** / **`Up to date`** / **`Update available`**) and one-click in-place portable updating that preserves `data/` and `exports/`.
 - **Persistent Meme & Sound Library**:
   - Drag and drop or select videos, meme clips, sound effects, and images.
   - Files are copied into `data/library/` with auto-generated thumbnails (`data/thumbs/`) and metadata (`data/library.json`), so they stay available across sessions and new projects.
@@ -19,9 +20,10 @@ A lightweight, portable Windows video & meme editor with a **persistent Meme & S
 - **Text Overlays & Clip Inspector**:
   - Add **`+ Text`** overlays with multi-line text, font family, size (`16px–220px`), bold/italic, text color, outline, background box, and **direct drag-to-position** on the preview canvas (exported via FFmpeg `drawtext`).
   - Adjust **Speed (`0.1x–100x`)** with `1x` reset, **Fade In / Fade Out** durations (visual alpha & audio gain), **Volume (`0%–200%`)**, **Mute**, **Opacity (`0%–100%`)**, and overlay **Scale (`10%–500%`) / Position X / Position Y** for memes and images.
-  - Inspect media properties (format, resolution, duration, file size, and audio/video streams), or bulk-edit volume/mute/opacity when multiple clips are selected.
-- **High-Resolution Export**:
-  - Export MP4 (H.264 + AAC) in **720p**, **1080p**, **2K (1440p)**, **4K (2160p)**, **9:16 Vertical (1080p/2K/4K)**, and **1:1 Square**.
+  - Inspect media properties (format, resolution, frame rate, duration, file size, and audio/video streams), or bulk-edit volume/mute/opacity when multiple clips are selected.
+- **High-Resolution Export, 60fps Retention & Output Upscaling**:
+  - Export MP4 (H.264 + AAC) in **720p**, **1080p**, **2K (1440p)**, **4K (2160p)**, **9:16 Vertical (1080p/2K/4K)**, and **1:1 Square** via an **Export Settings** dialog.
+  - Automatically retains and exports **60 fps** when timeline footage is 60fps (with manual `60 fps` / `30 fps` / `24 fps` overrides), and supports **Output Upscaling** (`1.5x`, `2x`, `1080p`, `2K`, `4K`) using FFmpeg **Lanczos** scaling and optional **Contrast Adaptive Sharpening (CAS)**.
 - **Dark & Light Themes**:
   - Pill toggle switch between Dark and Light studio themes with matching app logo and persisted preference.
 - **Windows File Explorer Integration**:
@@ -45,6 +47,7 @@ light_af_editor/
 ├── build_portable.ps1      # Packages clean release zip into releases/
 ├── server.js               # Local HTTP server, Range streaming, REST API
 ├── ffmpeg-helper.js        # FFmpeg probing, thumbnailing, & MP4 export pipeline
+├── updater.js              # GitHub Releases update checker & portable self-updater
 ├── package.json
 ├── CHANGELOG.md            # Version history & release notes
 ├── USER_GUIDE.md           # Step-by-step user guide
@@ -68,7 +71,7 @@ light_af_editor/
 ## Quick Start
 
 ### 1. For End Users (Portable Zip — No Installation Needed)
-1. Download `LightAFEditor-v1.3.0-Portable.zip` from the [**Releases**](../../releases) page.
+1. Download `LightAFEditor-v1.4.0-Portable.zip` from the [**Releases**](../../releases) page.
 2. Right-click the `.zip` → **Extract All...** anywhere (Desktop, Documents, or a USB drive).
 3. Double-click **`LightAFEditor.exe`** (Node.js and FFmpeg are already bundled inside).
 

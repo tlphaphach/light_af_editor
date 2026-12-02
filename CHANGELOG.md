@@ -2,6 +2,16 @@
 
 All notable changes to **LightAF Editor** are documented in this file.
 
+## [1.4.0] - 2026-12-02
+
+### Added
+- **In-App Update Checker & Portable Self-Updater**: Added automatic startup update checks against GitHub Releases (`releases/latest`), a 4-state top-bar button (**`Check for update`**, **`Checking for update`**, **`Up to date`**, **`Update available`**), and an Update modal with release notes, unsaved timeline warnings (**`Save & Update`** / **`Update Anyway`**), developer `.git` repo protection, and safe in-place portable updating that preserves `data/` and `exports/` before restarting.
+- **60fps Source Retention & Frame Rate Export**: Automatically probes and stores video `fps` in `data/library.json` (with automatic backfill for existing library videos), displays **Frame Rate** in **Media Properties**, and automatically retains and exports at **60 fps** when timeline footage is 60fps (≥ 50 fps), alongside manual `60 fps`, `30 fps`, and `24 fps` overrides.
+- **Output Upscaling & Export Settings Modal**: Clicking **`Export MP4`** now opens an **Export Settings** modal with **Frame Rate**, **Output Upscale** (`Off`, `1.5x`, `2x`, `1080p`, `2K`, `4K`, capped at `4096px`), **Upscale Quality** (`Lanczos + Detail Sharpen (CAS)`, `Lanczos + Strong Sharpen (CAS)`, `Lanczos Only`), and a live output summary before rendering. Text overlays scale natively at the upscaled output resolution while video/image clips use FFmpeg `scale` with `lanczos` flags and optional `cas` sharpening.
+
+### Changed
+- **Higher-Quality Scaling & Export Detail**: Upgraded FFmpeg clip scaling to `lanczos+accurate_rnd+full_chroma_int` and tuned upscaled exports to CRF `18` for sharper output.
+
 ## [1.3.0] - 2026-11-14
 
 ### Added
