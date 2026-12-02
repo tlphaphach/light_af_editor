@@ -807,17 +807,21 @@ kbd {
 .timeline-container {
   flex: 1;
   min-height: 0;
-  display: flex;
-  align-items: flex-start;
-  overflow-y: auto;
-  overflow-x: hidden;
+  display: grid;
+  grid-template-columns: 195px minmax(0, 1fr);
+  align-items: stretch;
+  overflow: auto;
+  position: relative;
+  background: var(--timeline-bg);
 }
 
 .timeline-headers {
   width: 195px;
-  flex-shrink: 0;
   border-right: 1px solid var(--border);
   background: var(--panel);
+  position: sticky;
+  left: 0;
+  z-index: 20;
 }
 
 .ruler-corner {
@@ -830,7 +834,7 @@ kbd {
   color: var(--muted);
   position: sticky;
   top: 0;
-  z-index: 15;
+  z-index: 25;
   background: var(--panel);
 }
 
@@ -915,9 +919,8 @@ kbd {
 .track-a2 { background: #0d9488; }
 
 .timeline-scroll {
-  flex: 1;
-  overflow-x: auto;
-  overflow-y: hidden;
+  min-width: 100%;
+  min-height: 100%;
   position: relative;
   background: var(--timeline-bg);
 }
@@ -925,6 +928,7 @@ kbd {
 .timeline-canvas {
   position: relative;
   min-width: 100%;
+  min-height: 100%;
 }
 
 .time-ruler {
@@ -933,7 +937,7 @@ kbd {
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
-  z-index: 12;
+  z-index: 15;
   cursor: pointer;
 }
 
@@ -1024,10 +1028,13 @@ kbd {
   left: 0;
   width: 2px;
   pointer-events: none;
-  z-index: 10;
+  z-index: 16;
 }
 
 .playhead-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   width: 12px;
   height: 14px;
   background: var(--playhead);
@@ -1038,8 +1045,11 @@ kbd {
 }
 
 .playhead-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
   width: 2px;
-  height: calc(100% - 14px);
   background: var(--playhead);
 }
 

@@ -2,6 +2,11 @@
 
 All notable changes to **LightAF Editor** are documented in this file.
 
+## [1.4.1] - 2026-12-03
+
+### Changed
+- **Always-Visible Sticky Timeline Ruler**: Unified the timeline into a single 2D scroll container so the **Time** timestamp ruler, corner header, and red playhead scrubber handle remain pinned at the top while scrolling vertically through tracks, while track headers remain pinned on the left when scrolling horizontally.
+
 ## [1.4.0] - 2026-12-02
 
 ### Added
