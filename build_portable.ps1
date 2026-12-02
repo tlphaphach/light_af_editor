@@ -33,6 +33,7 @@ $FilesToCopy = @(
     "LightAFEditor.exe",
     "server.js",
     "ffmpeg-helper.js",
+    "updater.js",
     "package.json",
     "README.md",
     "USER_GUIDE.md",

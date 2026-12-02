@@ -166,6 +166,60 @@ html, body {
 }
 .btn-ghost:hover { background: var(--panel-2); }
 
+/* Update Button & Modal */
+.btn-update {
+  padding: 5px 10px;
+  font-size: 11.5px;
+  gap: 6px;
+}
+.btn-update.up-to-date {
+  color: var(--muted);
+}
+.btn-update.has-update {
+  border-color: var(--accent);
+  background: rgba(99, 102, 241, 0.16);
+  color: var(--text);
+}
+.btn-update.has-update:hover {
+  background: rgba(99, 102, 241, 0.26);
+}
+.update-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.28);
+  flex-shrink: 0;
+}
+.update-notes-box {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 9px 11px;
+  max-height: 170px;
+  overflow-y: auto;
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+}
+.update-warn-banner {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--text);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.update-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* Toggle Switch Buttons */
 .toggle-btn {
   display: inline-flex;
@@ -1043,7 +1097,26 @@ kbd {
   transition: width 0.2s;
 }
 .export-status { font-size: 13px; color: var(--text); }
-.export-actions { display: flex; gap: 8px; margin-top: 12px; }
+.export-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.export-summary-box {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 9px 11px;
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+}
+.export-summary-note {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
 
 .projects-list {
   display: flex;

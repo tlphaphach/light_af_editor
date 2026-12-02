@@ -29,6 +29,10 @@
         </select>
       </div>
       <div class="topbar-right">
+        <button id="btnCheckUpdate" class="btn btn-ghost btn-update" type="button" title="Check for app updates">
+          <span class="update-dot hidden" id="updateDot"></span>
+          <span id="updateBtnLabel">Check for update</span>
+        </button>
         <button id="btnContextMenu" class="toggle-btn" type="button" aria-pressed="false" title="Toggle 'Edit with LightAF Editor' in Windows File Explorer right-click menu">
           <span class="toggle-track"><span class="toggle-thumb"></span></span>
           <span class="toggle-label">Explorer Menu</span>
@@ -351,17 +355,56 @@
   <div class="modal-backdrop hidden" id="exportModal">
     <div class="modal">
       <div class="modal-header">
-        <h3>Export Video</h3>
+        <h3 id="exportModalTitle">Export Settings</h3>
         <button class="btn btn-ghost btn-xs" id="btnCloseExport">✕</button>
       </div>
       <div class="modal-body">
-        <div id="exportStatusText" class="export-status">Preparing render...</div>
-        <div class="progress-track">
-          <div class="progress-fill" id="exportProgressBar" style="width: 0%"></div>
+        <div id="exportConfigView">
+          <div class="insp-group">
+            <label class="insp-label" for="exportFpsSelect">Frame Rate</label>
+            <select id="exportFpsSelect" class="insp-input">
+              <option value="auto" id="exportFpsAutoOpt">Auto (Match Source)</option>
+              <option value="60">60 fps</option>
+              <option value="30">30 fps</option>
+              <option value="24">24 fps</option>
+            </select>
+          </div>
+          <div class="insp-group">
+            <label class="insp-label" for="exportUpscaleSelect">Output Upscale</label>
+            <select id="exportUpscaleSelect" class="insp-input">
+              <option value="off">Off (Canvas Resolution)</option>
+              <option value="1.5x">1.5x Upscale</option>
+              <option value="2x">2x Upscale</option>
+              <option value="1080p">1080p (Full HD)</option>
+              <option value="1440p">2K (1440p QHD)</option>
+              <option value="2160p">4K (2160p UHD)</option>
+            </select>
+          </div>
+          <div class="insp-group" id="exportSharpenGroup">
+            <label class="insp-label" for="exportSharpenSelect">Upscale Quality</label>
+            <select id="exportSharpenSelect" class="insp-input">
+              <option value="cas">Lanczos + Detail Sharpen (CAS)</option>
+              <option value="cas-strong">Lanczos + Strong Sharpen (CAS)</option>
+              <option value="off">Lanczos Only (Smooth)</option>
+            </select>
+          </div>
+          <div class="export-summary-box" id="exportSummaryBox"></div>
+          <div class="modal-footer">
+            <button id="btnCancelExportConfig" class="btn btn-ghost" type="button">Cancel</button>
+            <button id="btnStartExport" class="btn btn-primary" type="button">Start Export</button>
+          </div>
         </div>
-        <div class="export-actions hidden" id="exportDoneActions">
-          <a id="btnDownloadExport" class="btn btn-primary" download>Download MP4</a>
-          <button id="btnOpenExportsFolder" class="btn btn-ghost">Open Exports Folder</button>
+
+        <div id="exportProgressView" class="hidden">
+          <div id="exportStatusText" class="export-status">Preparing render...</div>
+          <div class="progress-track">
+            <div class="progress-fill" id="exportProgressBar" style="width: 0%"></div>
+          </div>
+          <div class="export-actions hidden" id="exportDoneActions">
+            <a id="btnDownloadExport" class="btn btn-primary" download>Download MP4</a>
+            <button id="btnOpenExportsFolder" class="btn btn-ghost" type="button">Open Exports Folder</button>
+            <button id="btnExportAgain" class="btn btn-ghost" type="button">Export Again</button>
+          </div>
         </div>
       </div>
     </div>
@@ -408,6 +451,50 @@
         <div class="modal-footer">
           <button id="btnLibEditDelete" class="btn btn-ghost btn-danger-text">Delete from Library</button>
           <button id="btnLibEditSave" class="btn btn-primary">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Update Modal -->
+  <div class="modal-backdrop hidden" id="updateModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="updateModalTitle">Update Available</h3>
+        <button class="btn btn-ghost btn-xs" id="btnCloseUpdate">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="updateInfoView">
+          <div class="export-summary-box" id="updateVersionBox"></div>
+          <div class="insp-group" style="margin-top: 10px;">
+            <label class="insp-label">What's New</label>
+            <div class="update-notes-box" id="updateReleaseNotes"></div>
+          </div>
+          <div class="update-warn-banner hidden" id="updateUnsavedWarn">
+            You have clips on the current timeline. Save your project before restarting to apply the update. Your portable Library (<code>data/</code>) and <code>exports/</code> are always preserved.
+          </div>
+          <div class="update-warn-banner hidden" id="updateGitNotice">
+            Running from a developer Git checkout — in-place overwrite is disabled to protect your repository. Pull the latest changes or download the portable release from GitHub.
+          </div>
+          <div class="modal-footer" id="updateFooterActions">
+            <button id="btnUpdateLater" class="btn btn-ghost" type="button">Later</button>
+            <div class="update-footer-right">
+              <a id="btnUpdateGithubLink" class="btn btn-primary hidden" target="_blank" rel="noopener noreferrer">Download from GitHub</a>
+              <button id="btnUpdateAnyway" class="btn btn-ghost hidden" type="button">Update Anyway</button>
+              <button id="btnSaveAndUpdate" class="btn btn-primary hidden" type="button">Save &amp; Update</button>
+              <button id="btnInstallUpdate" class="btn btn-primary hidden" type="button">Install &amp; Restart</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="updateProgressView" class="hidden">
+          <div id="updateStatusText" class="export-status">Preparing update...</div>
+          <div class="progress-track">
+            <div class="progress-fill" id="updateProgressBar" style="width: 0%"></div>
+          </div>
+          <div class="export-summary-note" id="updateProgressNote">
+            Your portable Library (<code>data/</code>) and <code>exports/</code> will remain intact.
+          </div>
         </div>
       </div>
     </div>

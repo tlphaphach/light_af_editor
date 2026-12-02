@@ -4,6 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 const { probeMedia, generateThumbnail, exportTimeline } = require('./ffmpeg-helper');
+const { checkForUpdate, prepareAndLaunchUpdate } = require('./updater');
 
 const PORT = parseInt(process.env.PORT || '4173', 10);
 const BASE_DIR = __dirname;
@@ -59,6 +60,32 @@ function readLibrary() {
 
 function writeLibrary(items) {
   fs.writeFileSync(LIBRARY_JSON, JSON.stringify(items, null, 2), 'utf8');
+}
+
+async function ensureVideoFpsMetadata(items) {
+  let changed = false;
+  for (const item of items) {
+    if (item && item.mediaType === 'video' && item.fps === undefined) {
+      const filePath = path.join(LIBRARY_DIR, item.filename || '');
+      if (filePath && fs.existsSync(filePath)) {
+        try {
+          const probe = await probeMedia(filePath);
+          item.fps = probe.fps || 0;
+          changed = true;
+        } catch {
+          item.fps = 0;
+          changed = true;
+        }
+      } else {
+        item.fps = 0;
+        changed = true;
+      }
+    }
+  }
+  if (changed) {
+    writeLibrary(items);
+  }
+  return items;
 }
 
 function sendJson(res, status, data) {
@@ -150,9 +177,16 @@ function detectMediaType(ext, probe) {
   return 'video';
 }
 
-// Track active export jobs and pending Explorer imports
+// Track active export jobs, pending Explorer imports, and app update state
 const exportJobs = new Map();
 const pendingImports = [];
+const updateState = {
+  lastCheck: null,
+  status: 'idle', // idle | downloading | extracting | restarting | error
+  progress: 0,
+  message: '',
+  error: null,
+};
 
 async function finalizeLibraryFile(destPath, id, rawName, category = 'auto') {
   const ext = path.extname(rawName).toLowerCase() || '.mp4';
@@ -188,6 +222,7 @@ async function finalizeLibraryFile(destPath, id, rawName, category = 'auto') {
     duration: mediaType === 'image' ? 5 : probe.duration || 5,
     width: probe.width || 0,
     height: probe.height || 0,
+    fps: probe.fps || 0,
     hasAudio: probe.hasAudio,
     hasVideo: probe.hasVideo,
     size: stat.size,
@@ -237,9 +272,94 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    // --- API: App Updates ---
+    if (req.method === 'GET' && pathname === '/api/update/check') {
+      try {
+        const info = await checkForUpdate(BASE_DIR);
+        updateState.lastCheck = info;
+        return sendJson(res, 200, info);
+      } catch (err) {
+        return sendJson(res, 502, { error: err.message || 'Failed to check for updates' });
+      }
+    }
+
+    if (req.method === 'GET' && pathname === '/api/update/status') {
+      return sendJson(res, 200, {
+        status: updateState.status,
+        progress: updateState.progress,
+        message: updateState.message,
+        error: updateState.error,
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/update/install') {
+      if (['downloading', 'extracting', 'restarting'].includes(updateState.status)) {
+        return sendJson(res, 409, { error: 'An update is already in progress.' });
+      }
+
+      let info = updateState.lastCheck;
+      if (!info) {
+        try {
+          info = await checkForUpdate(BASE_DIR);
+          updateState.lastCheck = info;
+        } catch (err) {
+          return sendJson(res, 502, { error: err.message || 'Failed to verify latest release.' });
+        }
+      }
+
+      if (!info.updateAvailable) {
+        return sendJson(res, 400, { error: 'App is already up to date.' });
+      }
+      if (info.isGitRepo) {
+        return sendJson(res, 400, {
+          error: 'In-place update is disabled in a git repository checkout. Download the release manually or use git pull.',
+        });
+      }
+      if (!info.canSelfUpdate || !info.downloadUrl) {
+        return sendJson(res, 400, { error: 'No portable release package is available for automatic install.' });
+      }
+
+      updateState.status = 'downloading';
+      updateState.progress = 3;
+      updateState.message = 'Starting update download...';
+      updateState.error = null;
+
+      prepareAndLaunchUpdate({
+        baseDir: BASE_DIR,
+        downloadUrl: info.downloadUrl,
+        currentVersion: info.currentVersion,
+        onProgress: (st, pct, msg) => {
+          updateState.status = st;
+          updateState.progress = pct;
+          updateState.message = msg;
+        },
+      })
+        .then(() => {
+          updateState.status = 'restarting';
+          updateState.progress = 100;
+          updateState.message = 'Restarting LightAF Editor to finish installing...';
+          setTimeout(() => {
+            try {
+              server.close(() => process.exit(0));
+            } catch {
+              process.exit(0);
+            }
+            setTimeout(() => process.exit(0), 1000);
+          }, 700);
+        })
+        .catch((err) => {
+          updateState.status = 'error';
+          updateState.error = err.message || 'Update failed';
+          updateState.message = 'Update failed';
+        });
+
+      return sendJson(res, 202, { ok: true });
+    }
+
     // --- API: Library ---
     if (req.method === 'GET' && pathname === '/api/library') {
-      return sendJson(res, 200, { items: readLibrary() });
+      const items = await ensureVideoFpsMetadata(readLibrary());
+      return sendJson(res, 200, { items });
     }
 
     if (req.method === 'POST' && pathname === '/api/library/upload') {
@@ -429,7 +549,7 @@ const server = http.createServer(async (req, res) => {
     // --- API: Export ---
     if (req.method === 'POST' && pathname === '/api/export') {
       const body = await readJsonBody(req);
-      const items = readLibrary();
+      const items = await ensureVideoFpsMetadata(readLibrary());
       const libraryMap = new Map(items.map((i) => [i.id, i]));
 
       const safeName = (body.name || 'export')
