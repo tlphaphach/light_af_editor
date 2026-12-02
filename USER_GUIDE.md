@@ -11,7 +11,7 @@ Welcome to **LightAF Editor**, a lightweight, portable Windows video & meme edit
 - **No extra software required** when using the portable release zip (`releases/LightAFEditor-v<version>-Portable.zip`)—both Node.js and FFmpeg are already bundled inside.
 
 ### Setup Steps (Portable Release)
-1. Download `LightAFEditor-v1.4.0-Portable.zip` from the [**GitHub Releases**](../../releases) page (or from `releases/`).
+1. Download `LightAFEditor-v1.4.1-Portable.zip` from the [**GitHub Releases**](../../releases) page (or from `releases/`).
 2. Right-click the `.zip` file → **Extract All...** and extract the `LightAFEditor` folder anywhere you like (Desktop, Documents, or a USB drive).
 3. Open the extracted folder and double-click **`LightAFEditor.exe`** to launch the editor.
 
@@ -80,6 +80,7 @@ The **Library** on the left panel is permanent—anything you add stays there ev
 
 ### Zooming & Scrolling
 - **Zoom Timeline**: Hold **`Ctrl` + Scroll Up / Down** over the timeline to zoom in/out without zooming the app UI, or use the **Zoom** slider and **`-` / `+`** buttons.
+- **Always-Visible Ruler & Headers**: The **Time** timestamp ruler and red playhead scrubber stay pinned at the top when scrolling vertically through tracks, while track headers stay pinned on the left when scrolling horizontally.
 - **Auto-Scroll**: During playback or stepping, the timeline automatically scrolls to keep the red playhead in view.
 
 ---

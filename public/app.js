@@ -162,6 +162,8 @@
   const previewEmptyHint = $('previewEmptyHint');
   const timecodeDisplay = $('timecodeDisplay');
   const playheadEl = $('playhead');
+  const timelineContainer = $('timelineContainer');
+  const timelineHeaders = $('timelineHeaders');
   const timelineCanvas = $('timelineCanvas');
   const timelineScroll = $('timelineScroll');
   const timeRuler = $('timeRuler');
@@ -1096,14 +1098,15 @@
     const x = state.playhead * state.pxPerSec;
     playheadEl.style.left = `${x}px`;
 
-    if (autoScroll && timelineScroll) {
-      const viewLeft = timelineScroll.scrollLeft;
-      const viewWidth = timelineScroll.clientWidth;
+    if (autoScroll && timelineContainer) {
+      const headerW = timelineHeaders ? timelineHeaders.offsetWidth : 195;
+      const viewLeft = timelineContainer.scrollLeft;
+      const viewWidth = Math.max(0, timelineContainer.clientWidth - headerW);
       const margin = 36;
       if (x > viewLeft + viewWidth - margin) {
-        timelineScroll.scrollLeft = x - viewWidth * 0.25;
+        timelineContainer.scrollLeft = x - viewWidth * 0.25;
       } else if (x < viewLeft) {
-        timelineScroll.scrollLeft = Math.max(0, x - margin);
+        timelineContainer.scrollLeft = Math.max(0, x - margin);
       }
     }
   }
@@ -1162,7 +1165,9 @@
     ensureProjectTracks(state.project);
 
     const totalDur = Math.max(20, getProjectDuration() + 8);
-    const widthPx = Math.max(timelineScroll.clientWidth, Math.ceil(totalDur * state.pxPerSec));
+    const headerW = timelineHeaders ? timelineHeaders.offsetWidth : 195;
+    const viewportWidth = Math.max(0, timelineContainer.clientWidth - headerW);
+    const widthPx = Math.max(viewportWidth, Math.ceil(totalDur * state.pxPerSec));
     timelineCanvas.style.width = `${widthPx}px`;
 
     // Ruler ticks
@@ -2546,12 +2551,13 @@
       const newPx = Math.max(15, Math.min(160, val));
       if (newPx === oldPx) return;
 
+      const headerW = timelineHeaders ? timelineHeaders.offsetWidth : 195;
       let anchorTime = state.playhead;
       let offsetInView = 0;
       if (anchorClientX !== null) {
-        const rect = timelineScroll.getBoundingClientRect();
-        offsetInView = anchorClientX - rect.left;
-        anchorTime = (timelineScroll.scrollLeft + offsetInView) / oldPx;
+        const rect = timelineContainer.getBoundingClientRect();
+        offsetInView = Math.max(0, anchorClientX - (rect.left + headerW));
+        anchorTime = (timelineContainer.scrollLeft + offsetInView) / oldPx;
       }
 
       state.pxPerSec = newPx;
@@ -2559,7 +2565,7 @@
       renderTimeline();
 
       if (anchorClientX !== null) {
-        timelineScroll.scrollLeft = Math.max(0, anchorTime * newPx - offsetInView);
+        timelineContainer.scrollLeft = Math.max(0, anchorTime * newPx - offsetInView);
       }
     };
     $('zoomSlider').addEventListener('input', (e) => setZoom(parseInt(e.target.value, 10)));
@@ -2573,7 +2579,7 @@
         if (!e.ctrlKey) return;
         e.preventDefault();
         const delta = e.deltaY < 0 ? 10 : -10;
-        const rect = timelineScroll.getBoundingClientRect();
+        const rect = timelineContainer.getBoundingClientRect();
         const overTimeline = e.clientY >= rect.top && e.clientY <= rect.bottom;
         setZoom(state.pxPerSec + delta, overTimeline ? e.clientX : null);
       },
