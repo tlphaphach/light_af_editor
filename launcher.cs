@@ -36,6 +36,7 @@ namespace LightAFEditorLauncher
             {
                 string localNode = Path.Combine(baseDir, "bin", "node.exe");
                 string nodeExe = File.Exists(localNode) ? localNode : "node";
+                Process nodeProc = null;
 
                 try
                 {
@@ -48,10 +49,11 @@ namespace LightAFEditorLauncher
                         CreateNoWindow = true,
                         WindowStyle = ProcessWindowStyle.Hidden
                     };
-                    Process.Start(psi);
+                    nodeProc = Process.Start(psi);
                 }
                 catch (Exception ex)
                 {
+                    LogLauncher(baseDir, "FATAL", "Failed to start Node.js (" + nodeExe + "): " + ex.Message);
                     MessageBox.Show(
                         "Failed to start Node.js (" + nodeExe + "):\n" + ex.Message,
                         "LightAF Editor",
@@ -64,14 +66,34 @@ namespace LightAFEditorLauncher
                 for (int i = 0; i < 40; i++)
                 {
                     if (IsPortOpen("127.0.0.1", 4173)) break;
+                    if (nodeProc != null && nodeProc.HasExited)
+                    {
+                        int exitCode = nodeProc.ExitCode;
+                        LogLauncher(baseDir, "FATAL", "Backend server exited unexpectedly during startup (exit code " + exitCode + ").");
+                        ShowStartupErrorWithLogs(
+                            baseDir,
+                            "LightAF Editor failed to start (exit code " + exitCode + ")."
+                        );
+                        return;
+                    }
                     Thread.Sleep(125);
+                }
+
+                if (!IsPortOpen("127.0.0.1", 4173))
+                {
+                    LogLauncher(baseDir, "ERROR", "Timed out waiting for backend server on port 4173.");
+                    ShowStartupErrorWithLogs(
+                        baseDir,
+                        "LightAF Editor took too long to start and did not respond on port 4173."
+                    );
+                    return;
                 }
             }
 
             string importedId = null;
             if (!string.IsNullOrEmpty(fileToOpen))
             {
-                importedId = ImportFile(fileToOpen, alreadyRunning);
+                importedId = ImportFile(baseDir, fileToOpen, alreadyRunning);
                 // If already running, the open window polls /api/pending-imports and loads it
                 if (alreadyRunning) return;
             }
@@ -118,7 +140,7 @@ namespace LightAFEditorLauncher
             }
         }
 
-        static string ImportFile(string filePath, bool queueForOpenWindow)
+        static string ImportFile(string baseDir, string filePath, bool queueForOpenWindow)
         {
             try
             {
@@ -145,9 +167,46 @@ namespace LightAFEditorLauncher
                     return m.Success ? m.Groups[1].Value : null;
                 }
             }
+            catch (Exception ex)
+            {
+                LogLauncher(baseDir, "ERROR", "ImportFile failed: " + ex.Message);
+                return null;
+            }
+        }
+
+        static void LogLauncher(string baseDir, string level, string message)
+        {
+            try
+            {
+                string logsDir = Path.Combine(baseDir, "data", "logs");
+                Directory.CreateDirectory(logsDir);
+                string logPath = Path.Combine(logsDir, "launcher.log");
+                string line = DateTime.UtcNow.ToString("o") + " [" + level + "] " + message + Environment.NewLine;
+                File.AppendAllText(logPath, line, Encoding.UTF8);
+            }
             catch
             {
-                return null;
+                // Never fail launcher due to logging
+            }
+        }
+
+        static void ShowStartupErrorWithLogs(string baseDir, string summary)
+        {
+            var res = MessageBox.Show(
+                summary + "\n\nWould you like to open the logs folder to inspect or report this issue?",
+                "LightAF Editor",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Error
+            );
+            if (res == DialogResult.Yes)
+            {
+                try
+                {
+                    string logsDir = Path.Combine(baseDir, "data", "logs");
+                    Directory.CreateDirectory(logsDir);
+                    Process.Start("explorer.exe", logsDir);
+                }
+                catch { }
             }
         }
 

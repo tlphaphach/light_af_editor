@@ -123,7 +123,10 @@ async function checkForUpdate(baseDir, options = {}) {
   const apiUrl = options.apiUrl || process.env.LIGHTAF_UPDATE_URL || DEFAULT_RELEASES_URL;
   const userAgent = `LightAF-Editor/${currentVersion}`;
 
-  const release = await fetchJson(apiUrl, userAgent);
+  const release = await fetchJson(apiUrl, userAgent).catch((err) => {
+    err.stage = err.stage || 'check';
+    throw err;
+  });
 
   if (release.draft || release.prerelease) {
     return {
@@ -314,10 +317,16 @@ async function prepareAndLaunchUpdate({ baseDir, downloadUrl, currentVersion, on
   await downloadFileWithProgress(downloadUrl, zipPath, userAgent, (pct) => {
     const scaled = Math.max(5, Math.min(80, Math.round(5 + pct * 0.75)));
     if (onProgress) onProgress('downloading', scaled, `Downloading update... ${pct}%`);
+  }).catch((err) => {
+    err.stage = 'download';
+    throw err;
   });
 
   if (onProgress) onProgress('extracting', 85, 'Extracting update package...');
-  await extractZipWindows(zipPath, extractDir);
+  await extractZipWindows(zipPath, extractDir).catch((err) => {
+    err.stage = 'extract';
+    throw err;
+  });
 
   const sourceDir = resolveExtractedAppRoot(extractDir);
   if (onProgress) onProgress('restarting', 96, 'Applying update and restarting...');

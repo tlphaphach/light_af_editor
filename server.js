@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const { execFile } = require('child_process');
 const { probeMedia, generateThumbnail, exportTimeline } = require('./ffmpeg-helper');
 const { checkForUpdate, prepareAndLaunchUpdate } = require('./updater');
+const { createLogger, buildGithubIssueUrl } = require('./logger');
 
 const PORT = parseInt(process.env.PORT || '4173', 10);
 const BASE_DIR = __dirname;
@@ -16,6 +17,12 @@ const EXPORTS_DIR = path.join(BASE_DIR, 'exports');
 const PUBLIC_DIR = path.join(BASE_DIR, 'public');
 const LIBRARY_JSON = path.join(DATA_DIR, 'library.json');
 
+let APP_VERSION = '0.0.0';
+try {
+  const pkg = JSON.parse(fs.readFileSync(path.join(BASE_DIR, 'package.json'), 'utf8'));
+  APP_VERSION = String(pkg.version || '0.0.0').trim();
+} catch {}
+
 // Ensure portable directories exist
 for (const dir of [DATA_DIR, LIBRARY_DIR, THUMBS_DIR, PROJECTS_DIR, EXPORTS_DIR]) {
   fs.mkdirSync(dir, { recursive: true });
@@ -23,6 +30,29 @@ for (const dir of [DATA_DIR, LIBRARY_DIR, THUMBS_DIR, PROJECTS_DIR, EXPORTS_DIR]
 if (!fs.existsSync(LIBRARY_JSON)) {
   fs.writeFileSync(LIBRARY_JSON, '[]', 'utf8');
 }
+
+const logger = createLogger({ baseDir: BASE_DIR, version: APP_VERSION });
+logger.markSessionStart();
+logger.info('backend', 'server.starting', `LightAF Editor v${APP_VERSION} initializing`, {
+  port: PORT,
+  platform: process.platform,
+  nodeVersion: process.version,
+});
+
+process.on('uncaughtException', (err) => {
+  logger.recordCrash(err, 'backend', { event: 'uncaughtException', fatal: true });
+  console.error('Uncaught exception:', err);
+  process.exit(1);
+});
+
+process.on('unhandledRejection', (reason) => {
+  logger.error(
+    'backend',
+    'unhandledRejection',
+    reason instanceof Error ? reason : String(reason || 'Unhandled rejection')
+  );
+  console.error('Unhandled rejection:', reason);
+});
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -48,18 +78,38 @@ const MIME_TYPES = {
   '.aac': 'audio/aac',
 };
 
+function writeJsonAtomic(filePath, data) {
+  const json = JSON.stringify(data, null, 2);
+  const tmpPath = `${filePath}.tmp`;
+  fs.writeFileSync(tmpPath, json, 'utf8');
+  fs.renameSync(tmpPath, filePath);
+}
+
+function backupCorruptFile(filePath, err) {
+  try {
+    if (fs.existsSync(filePath)) {
+      const backupPath = `${filePath}.corrupt-${Date.now()}.json`;
+      fs.copyFileSync(filePath, backupPath);
+      logger.error('backend', 'json.corrupt', err, { filePath, backupPath });
+    }
+  } catch (backupErr) {
+    logger.error('backend', 'json.corrupt', backupErr, { filePath });
+  }
+}
+
 function readLibrary() {
   try {
     const raw = fs.readFileSync(LIBRARY_JSON, 'utf8');
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
-  } catch {
+  } catch (err) {
+    backupCorruptFile(LIBRARY_JSON, err);
     return [];
   }
 }
 
 function writeLibrary(items) {
-  fs.writeFileSync(LIBRARY_JSON, JSON.stringify(items, null, 2), 'utf8');
+  writeJsonAtomic(LIBRARY_JSON, items);
 }
 
 async function ensureVideoFpsMetadata(items) {
@@ -141,6 +191,22 @@ function serveFileWithRange(req, res, filePath, downloadName = null) {
     headers['Content-Disposition'] = `attachment; filename="${downloadName.replace(/"/g, '')}"`;
   }
 
+  const pipeStream = (stream) => {
+    stream.on('error', (err) => {
+      logger.error('backend', 'stream.error', err, { filePath });
+      if (!res.headersSent) {
+        res.writeHead(500);
+        res.end('Stream error');
+      } else if (!res.destroyed) {
+        res.destroy();
+      }
+    });
+    res.on('close', () => {
+      if (!stream.destroyed) stream.destroy();
+    });
+    stream.pipe(res);
+  };
+
   const range = req.headers.range;
   if (range) {
     const parts = range.replace(/bytes=/, '').split('-');
@@ -157,13 +223,13 @@ function serveFileWithRange(req, res, filePath, downloadName = null) {
       'Content-Range': `bytes ${start}-${end}/${stat.size}`,
       'Content-Length': chunkSize,
     });
-    fs.createReadStream(filePath, { start, end }).pipe(res);
+    pipeStream(fs.createReadStream(filePath, { start, end }));
   } else {
     res.writeHead(200, {
       ...headers,
       'Content-Length': stat.size,
     });
-    fs.createReadStream(filePath).pipe(res);
+    pipeStream(fs.createReadStream(filePath));
   }
 }
 
@@ -249,6 +315,18 @@ function runReg(args) {
 const AUTO_EXIT = process.argv.includes('--auto-exit');
 let shutdownTimer = null;
 
+// Simple sliding-window rate limiter for client error log ingestion
+const clientLogTimestamps = [];
+function allowClientLog() {
+  const now = Date.now();
+  while (clientLogTimestamps.length > 0 && now - clientLogTimestamps[0] > 60_000) {
+    clientLogTimestamps.shift();
+  }
+  if (clientLogTimestamps.length >= 30) return false;
+  clientLogTimestamps.push(now);
+  return true;
+}
+
 const server = http.createServer(async (req, res) => {
   const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = decodeURIComponent(urlObj.pathname);
@@ -267,9 +345,95 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 200, { ok: true });
       if (AUTO_EXIT) {
         if (shutdownTimer) clearTimeout(shutdownTimer);
-        shutdownTimer = setTimeout(() => process.exit(0), 1500);
+        shutdownTimer = setTimeout(() => {
+          logger.markSessionCleanExit('auto_exit');
+          process.exit(0);
+        }, 1500);
       }
       return;
+    }
+
+    // --- API: Diagnostics & Logs ---
+    if (req.method === 'GET' && pathname === '/api/diagnostics/status') {
+      return sendJson(res, 200, {
+        previousCrash: logger.getPreviousCrash(),
+        recentErrorCount: logger.getRecentErrorCount(),
+        version: APP_VERSION,
+        logDir: logger.logsDir,
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/diagnostics/dismiss-crash') {
+      logger.dismissPreviousCrash();
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/logs/client') {
+      if (!allowClientLog()) {
+        return sendJson(res, 429, { error: 'Too many client log events' });
+      }
+      const body = await readJsonBody(req);
+      const level = body.level || 'ERROR';
+      const event = String(body.event || 'client.error').slice(0, 80);
+      const message = String(body.message || 'Client error').slice(0, 2000);
+      const context = {
+        ...(body.context && typeof body.context === 'object' ? body.context : {}),
+        ...(body.stack ? { stack: String(body.stack).slice(0, 4000) } : {}),
+      };
+      logger.log(level, 'frontend', event, message, context);
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/diagnostics/logs') {
+      const limitParam = parseInt(urlObj.searchParams.get('limit') || '60', 10);
+      const limit = Number.isFinite(limitParam) ? Math.min(200, Math.max(1, limitParam)) : 60;
+      const includeLogs = urlObj.searchParams.get('includeLogs') !== '0';
+      const report = logger.buildDiagnosticReport({ limit, includeLogs });
+
+      if (urlObj.searchParams.get('download') === '1') {
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        const fname = `LightAFEditor-diagnostic-${stamp}.log`;
+        const body = report.reportText;
+        res.writeHead(200, {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Content-Length': Buffer.byteLength(body),
+          'Content-Disposition': `attachment; filename="${fname}"`,
+          'Cache-Control': 'no-store',
+        });
+        res.end(body);
+        return;
+      }
+
+      return sendJson(res, 200, report);
+    }
+
+    if (req.method === 'POST' && pathname === '/api/diagnostics/open-logs') {
+      if (process.platform === 'win32') {
+        execFile('explorer.exe', [logger.logsDir], { windowsHide: false }, () => {});
+      }
+      return sendJson(res, 200, { ok: true, path: logger.logsDir });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/diagnostics/issue-url') {
+      const body = await readJsonBody(req);
+      const includeLogs = body.includeLogs !== false;
+      const report = logger.buildDiagnosticReport({
+        userNote: body.userNote || '',
+        projectSummary: body.projectSummary || null,
+        includeLogs,
+      });
+      const { issueUrl, markdownReport } = buildGithubIssueUrl({
+        title: body.title || '',
+        userNote: body.userNote || '',
+        report,
+        includeLogs,
+      });
+      return sendJson(res, 200, {
+        issueUrl,
+        markdownReport,
+        reportText: report.reportText,
+        fingerprint: report.fingerprint,
+      });
     }
 
     // --- API: App Updates ---
@@ -279,6 +443,7 @@ const server = http.createServer(async (req, res) => {
         updateState.lastCheck = info;
         return sendJson(res, 200, info);
       } catch (err) {
+        logger.warn('backend', 'update.check_failed', err, { stage: err.stage || 'check' });
         return sendJson(res, 502, { error: err.message || 'Failed to check for updates' });
       }
     }
@@ -339,6 +504,7 @@ const server = http.createServer(async (req, res) => {
           updateState.progress = 100;
           updateState.message = 'Restarting LightAF Editor to finish installing...';
           setTimeout(() => {
+            logger.markSessionCleanExit('update_restart');
             try {
               server.close(() => process.exit(0));
             } catch {
@@ -348,6 +514,7 @@ const server = http.createServer(async (req, res) => {
           }, 700);
         })
         .catch((err) => {
+          logger.error('backend', 'update.install_failed', err, { stage: err.stage || 'install' });
           updateState.status = 'error';
           updateState.error = err.message || 'Update failed';
           updateState.message = 'Update failed';
@@ -370,13 +537,20 @@ const server = http.createServer(async (req, res) => {
       const storedFilename = `${id}${ext}`;
       const destPath = path.join(LIBRARY_DIR, storedFilename);
 
-      await new Promise((resolve, reject) => {
-        const ws = fs.createWriteStream(destPath);
-        req.pipe(ws);
-        ws.on('finish', resolve);
-        ws.on('error', reject);
-        req.on('error', reject);
-      });
+      try {
+        await new Promise((resolve, reject) => {
+          const ws = fs.createWriteStream(destPath);
+          req.pipe(ws);
+          ws.on('finish', resolve);
+          ws.on('error', reject);
+          req.on('error', reject);
+        });
+      } catch (uploadErr) {
+        try {
+          if (fs.existsSync(destPath)) fs.unlinkSync(destPath);
+        } catch {}
+        throw uploadErr;
+      }
 
       const item = await finalizeLibraryFile(destPath, id, rawName, category);
       return sendJson(res, 201, { item });
@@ -522,8 +696,13 @@ const server = http.createServer(async (req, res) => {
       const id = pathname.slice('/api/projects/'.length).replace(/[^\w\-]/g, '');
       const filePath = path.join(PROJECTS_DIR, `${id}.json`);
       if (!fs.existsSync(filePath)) return sendJson(res, 404, { error: 'Project not found' });
-      const project = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-      return sendJson(res, 200, { project });
+      try {
+        const project = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        return sendJson(res, 200, { project });
+      } catch (err) {
+        backupCorruptFile(filePath, err);
+        return sendJson(res, 500, { error: 'Project file is corrupted. A backup was saved.' });
+      }
     }
 
     if (req.method === 'POST' && pathname === '/api/projects') {
@@ -535,7 +714,7 @@ const server = http.createServer(async (req, res) => {
         name: (body.name || 'Untitled Project').trim(),
         updatedAt: new Date().toISOString(),
       };
-      fs.writeFileSync(path.join(PROJECTS_DIR, `${id}.json`), JSON.stringify(project, null, 2), 'utf8');
+      writeJsonAtomic(path.join(PROJECTS_DIR, `${id}.json`), project);
       return sendJson(res, 200, { project });
     }
 
@@ -582,6 +761,13 @@ const server = http.createServer(async (req, res) => {
           job.message = 'Export complete!';
         })
         .catch((err) => {
+          logger.error('backend', 'export.failed', err, {
+            jobId,
+            code: err.code,
+            stderrTail: err.stderrTail,
+            width: body.width,
+            height: body.height,
+          });
           job.status = 'error';
           job.error = err.message || 'Export failed';
           job.message = 'Export failed';
@@ -634,13 +820,45 @@ const server = http.createServer(async (req, res) => {
       'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
       'Cache-Control': 'no-cache',
     });
-    fs.createReadStream(filePath).pipe(res);
+    const staticStream = fs.createReadStream(filePath);
+    staticStream.on('error', (err) => {
+      logger.error('backend', 'static.stream_error', err, { filePath });
+      if (!res.destroyed) res.destroy();
+    });
+    res.on('close', () => {
+      if (!staticStream.destroyed) staticStream.destroy();
+    });
+    staticStream.pipe(res);
   } catch (err) {
+    logger.error('backend', 'http.error', err, { method: req.method, pathname });
     console.error(err);
-    sendJson(res, 500, { error: err.message || 'Internal Server Error' });
+    if (!res.headersSent) {
+      sendJson(res, 500, { error: err.message || 'Internal Server Error' });
+    } else if (!res.writableEnded) {
+      res.end();
+    }
   }
 });
 
+server.on('error', (err) => {
+  logger.recordCrash(err, 'backend', { event: 'server.error', port: PORT });
+  console.error('Server error:', err);
+  process.exit(1);
+});
+
+for (const sig of ['SIGINT', 'SIGTERM']) {
+  process.on(sig, () => {
+    logger.markSessionCleanExit(`signal_${sig.toLowerCase()}`);
+    try {
+      server.close(() => process.exit(0));
+    } catch {
+      process.exit(0);
+    }
+    setTimeout(() => process.exit(0), 1000);
+  });
+}
+
 server.listen(PORT, '127.0.0.1', () => {
+  logger.info('backend', 'server.listening', `Listening on http://127.0.0.1:${PORT}`);
   console.log(`LightAF Editor running at http://127.0.0.1:${PORT}`);
 });

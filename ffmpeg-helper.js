@@ -576,12 +576,17 @@ function exportTimeline(project, libraryMap, libraryDir, outputPath, onProgress)
         if (onProgress) onProgress(100, 'Export complete!');
         resolve(outputPath);
       } else {
-        reject(new Error(`FFmpeg exited with code ${code}: ${stderrLog.slice(-600)}`));
+        const exportErr = new Error(`FFmpeg exited with code ${code}: ${stderrLog.slice(-600)}`);
+        exportErr.code = code;
+        exportErr.stderrTail = stderrLog.slice(-1500);
+        reject(exportErr);
       }
     });
 
     proc.on('error', (err) => {
       cleanupTempText();
+      err.code = err.code || 'SPAWN_ERROR';
+      err.stderrTail = stderrLog.slice(-1500);
       reject(err);
     });
   });

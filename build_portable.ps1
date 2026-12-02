@@ -34,6 +34,7 @@ $FilesToCopy = @(
     "server.js",
     "ffmpeg-helper.js",
     "updater.js",
+    "logger.js",
     "package.json",
     "README.md",
     "USER_GUIDE.md",
@@ -68,7 +69,7 @@ if (Test-Path $LocalNode) {
 }
 
 # 6. Create clean empty data/ and exports/ folders (no personal media)
-foreach ($d in @("data\library", "data\thumbs", "data\projects", "exports")) {
+foreach ($d in @("data\library", "data\thumbs", "data\projects", "data\logs", "exports")) {
     New-Item -ItemType Directory -Path (Join-Path $StageDir $d) -Force | Out-Null
 }
 Set-Content -Path (Join-Path $StageDir "data\library.json") -Value "[]" -Encoding UTF8
