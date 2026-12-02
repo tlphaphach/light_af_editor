@@ -29,6 +29,10 @@
         </select>
       </div>
       <div class="topbar-right">
+        <button id="btnReportIssue" class="btn btn-ghost btn-report" type="button" title="View logs & report an issue">
+          <span class="error-dot hidden" id="reportErrorDot"></span>
+          <span>Report Issue</span>
+        </button>
         <button id="btnCheckUpdate" class="btn btn-ghost btn-update" type="button" title="Check for app updates">
           <span class="update-dot hidden" id="updateDot"></span>
           <span id="updateBtnLabel">Check for update</span>
@@ -47,6 +51,20 @@
         <button id="btnExport" class="btn btn-primary">Export MP4</button>
       </div>
     </header>
+
+    <!-- Crash Recovery / Connection Lost Banner -->
+    <div id="appAlertBanner" class="app-alert-banner hidden" role="alert">
+      <div class="app-alert-content">
+        <span class="app-alert-icon" id="appAlertIcon">⚠</span>
+        <span class="app-alert-text" id="appAlertText"></span>
+      </div>
+      <div class="app-alert-actions">
+        <button id="btnAlertRecover" class="btn btn-primary btn-xs hidden" type="button">Recover Timeline</button>
+        <button id="btnAlertDownloadSnapshot" class="btn btn-primary btn-xs hidden" type="button">Download Snapshot</button>
+        <button id="btnAlertReport" class="btn btn-ghost btn-xs hidden" type="button">Report Issue</button>
+        <button id="btnAlertDismiss" class="btn btn-ghost btn-xs" type="button">Dismiss</button>
+      </div>
+    </div>
 
     <!-- Main 3-Column Workspace -->
     <main class="workspace">
@@ -405,6 +423,10 @@
             <button id="btnOpenExportsFolder" class="btn btn-ghost" type="button">Open Exports Folder</button>
             <button id="btnExportAgain" class="btn btn-ghost" type="button">Export Again</button>
           </div>
+          <div class="export-actions hidden" id="exportErrorActions">
+            <button id="btnExportReportIssue" class="btn btn-primary" type="button">Report Issue</button>
+            <button id="btnExportTryAgain" class="btn btn-ghost" type="button">Try Again</button>
+          </div>
         </div>
       </div>
     </div>
@@ -495,6 +517,47 @@
           <div class="export-summary-note" id="updateProgressNote">
             Your portable Library (<code>data/</code>) and <code>exports/</code> will remain intact.
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Report Issue & Diagnostics Modal -->
+  <div class="modal-backdrop hidden" id="reportModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3>Report Issue &amp; Diagnostics</h3>
+        <button class="btn btn-ghost btn-xs" id="btnCloseReport" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="insp-group">
+          <label class="insp-label" for="reportTitle">Summary</label>
+          <input id="reportTitle" type="text" class="insp-input" placeholder="Short summary of what went wrong" />
+        </div>
+        <div class="insp-group">
+          <label class="insp-label" for="reportDescription">What were you doing when this happened?</label>
+          <textarea id="reportDescription" rows="3" class="insp-input insp-textarea" placeholder="Steps to reproduce or any helpful details..."></textarea>
+        </div>
+        <div class="insp-group">
+          <label class="checkbox-inline">
+            <input type="checkbox" id="reportIncludeLogs" checked />
+            Include sanitized diagnostic logs &amp; system info (user paths are masked)
+          </label>
+        </div>
+        <div class="insp-group">
+          <label class="insp-label">Diagnostic Log Preview</label>
+          <pre id="reportLogPreview" class="report-preview-box">Loading diagnostic logs...</pre>
+        </div>
+        <div class="report-hint">
+          Tip: Clicking <strong>Download Log &amp; Open GitHub Issue</strong> saves a <code>.log</code> file and opens a pre-filled GitHub issue—just drag and drop the <code>.log</code> file into the issue description.
+        </div>
+        <div class="modal-footer report-footer">
+          <div class="report-footer-left">
+            <button id="btnReportOpenLogs" class="btn btn-ghost btn-sm" type="button">Open Logs Folder</button>
+            <button id="btnReportCopy" class="btn btn-ghost btn-sm" type="button">Copy Report</button>
+            <button id="btnReportDownload" class="btn btn-ghost btn-sm" type="button">Download Log</button>
+          </div>
+          <button id="btnReportOpenGithub" class="btn btn-primary btn-sm" type="button">Download Log &amp; Open GitHub Issue</button>
         </div>
       </div>
     </div>

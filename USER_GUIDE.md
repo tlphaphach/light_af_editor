@@ -11,7 +11,7 @@ Welcome to **LightAF Editor**, a lightweight, portable Windows video & meme edit
 - **No extra software required** when using the portable release zip (`releases/LightAFEditor-v<version>-Portable.zip`)—both Node.js and FFmpeg are already bundled inside.
 
 ### Setup Steps (Portable Release)
-1. Download `LightAFEditor-v1.4.1-Portable.zip` from the [**GitHub Releases**](../../releases) page (or from `releases/`).
+1. Download `LightAFEditor-v1.5.0-Portable.zip` from the [**GitHub Releases**](../../releases) page (or from `releases/`).
 2. Right-click the `.zip` file → **Extract All...** and extract the `LightAFEditor` folder anywhere you like (Desktop, Documents, or a USB drive).
 3. Open the extracted folder and double-click **`LightAFEditor.exe`** to launch the editor.
 
@@ -140,7 +140,27 @@ Click any clip on the timeline to open its settings in the right-hand **Clip Ins
 
 ---
 
-## 6. Keyboard Shortcuts
+## 6. Crash Recovery, Logs & Reporting Issues
+
+LightAF Editor automatically records diagnostic logs locally inside `data/logs/` and protects your timeline if an unexpected error occurs.
+
+### Automatic Crash Recovery
+- If the app closes unexpectedly, the next launch displays a recovery banner at the top of the window:
+  - Click **`Recover Timeline`** to restore your unsaved timeline snapshot.
+  - Click **`Report Issue`** to inspect the diagnostic log and open a GitHub issue.
+  - Click **`Dismiss`** to clear the notice.
+- If the local engine disconnects while you are editing, a warning banner lets you click **`Download Snapshot`** to save your timeline to a JSON file.
+
+### Reporting an Issue
+1. Click **`Report Issue`** in the top-right bar (a red dot appears if errors were detected), or click **`Report Issue`** inside the **Export Failed** dialog.
+2. Enter a short **Summary** and describe what you were doing when the issue occurred.
+3. Review the **Diagnostic Log Preview** (local Windows usernames and paths are automatically masked).
+4. Click **`Download Log & Open GitHub Issue`** to save a `.log` file and open a pre-filled GitHub issue page—then drag and drop the downloaded `.log` file into the issue description.
+   - You can also click **`Open Logs Folder`**, **`Copy Report`**, or **`Download Log`** individually.
+
+---
+
+## 7. Keyboard Shortcuts
 
 | Shortcut | Action |
 | :--- | :--- |

@@ -190,9 +190,25 @@
     return `${s.toFixed(2)}x`;
   }
 
-  function showToast(msg, ms = 2600) {
+  function showToast(msg, ms = 2600, action = null) {
     const t = $('toast');
-    t.textContent = msg;
+    t.innerHTML = '';
+    const span = document.createElement('span');
+    span.textContent = msg;
+    t.appendChild(span);
+
+    if (action && action.label && typeof action.onClick === 'function') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-action-btn';
+      btn.textContent = action.label;
+      btn.addEventListener('click', () => {
+        t.classList.add('hidden');
+        action.onClick();
+      });
+      t.appendChild(btn);
+    }
+
     t.classList.remove('hidden');
     clearTimeout(t._timer);
     t._timer = setTimeout(() => t.classList.add('hidden'), ms);
@@ -237,11 +253,126 @@
     `;
   }
 
+  // --- Client Error Reporting, Recovery Snapshot & Heartbeat ---
+  const RECOVERY_STORAGE_KEY = 'lightaf_recovery_snapshot_v1';
+  const clientErrState = {
+    sentTimestamps: [],
+    lastRenderErrAt: 0,
+    pingFailures: 0,
+    connectionLost: false,
+    bannerMode: null, // 'crash' | 'disconnected' | null
+    previousCrash: null,
+  };
+
+  function getProjectSummary() {
+    return {
+      name: state.project.name || 'Untitled Video',
+      clipCount: Array.isArray(state.project.clips) ? state.project.clips.length : 0,
+      trackCount: Array.isArray(state.project.tracks) ? state.project.tracks.length : 0,
+      width: state.project.width,
+      height: state.project.height,
+    };
+  }
+
+  let recoverySaveTimer = null;
+  function saveRecoverySnapshotNow() {
+    try {
+      if (!state.project || !Array.isArray(state.project.clips) || state.project.clips.length === 0) {
+        return;
+      }
+      const payload = {
+        savedAt: new Date().toISOString(),
+        project: state.project,
+      };
+      localStorage.setItem(RECOVERY_STORAGE_KEY, JSON.stringify(payload));
+    } catch {}
+  }
+
+  function scheduleRecoverySnapshot() {
+    clearTimeout(recoverySaveTimer);
+    recoverySaveTimer = setTimeout(saveRecoverySnapshotNow, 1500);
+  }
+
+  function getRecoverySnapshot() {
+    try {
+      const raw = localStorage.getItem(RECOVERY_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.project && Array.isArray(parsed.project.clips) && parsed.project.clips.length > 0
+        ? parsed
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function clearRecoverySnapshot() {
+    try {
+      localStorage.removeItem(RECOVERY_STORAGE_KEY);
+    } catch {}
+  }
+
+  function markErrorIndicator() {
+    const dot = $('reportErrorDot');
+    if (dot) dot.classList.remove('hidden');
+  }
+
+  function reportClientError(source, event, errOrMsg, context = {}, { notify = false } = {}) {
+    const now = Date.now();
+    clientErrState.sentTimestamps = clientErrState.sentTimestamps.filter((ts) => now - ts < 60_000);
+    const isErr = errOrMsg instanceof Error;
+    const message = isErr ? errOrMsg.message || errOrMsg.name : String(errOrMsg || 'Unknown error');
+    const stack = isErr && errOrMsg.stack ? errOrMsg.stack : context.stack || '';
+
+    markErrorIndicator();
+
+    if (notify) {
+      showToast(`An unexpected error occurred: ${message}`, 5200, {
+        label: 'Report Issue',
+        onClick: () => openReportModal({ defaultTitle: `Frontend error: ${message.slice(0, 80)}` }),
+      });
+    }
+
+    if (clientErrState.sentTimestamps.length >= 10) return;
+    clientErrState.sentTimestamps.push(now);
+
+    fetch('/api/logs/client', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        level: 'ERROR',
+        event,
+        message,
+        stack,
+        context: { ...context, source },
+      }),
+    }).catch(() => {});
+  }
+
   // --- Heartbeat & Pending Explorer Imports ---
-  fetch('/api/ping', { method: 'POST' }).catch(() => {});
-  setInterval(() => {
-    fetch('/api/ping', { method: 'POST' }).catch(() => {});
-  }, 5000);
+  async function sendPing() {
+    try {
+      const res = await fetch('/api/ping', { method: 'POST' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      clientErrState.pingFailures = 0;
+      if (clientErrState.connectionLost) {
+        clientErrState.connectionLost = false;
+        if (clientErrState.bannerMode === 'disconnected') {
+          hideAlertBanner();
+        }
+        showToast('Reconnected to local engine.');
+      }
+    } catch {
+      clientErrState.pingFailures++;
+      if (clientErrState.pingFailures >= 3 && !clientErrState.connectionLost && !updateUiState.installing) {
+        clientErrState.connectionLost = true;
+        saveRecoverySnapshotNow();
+        showAlertBanner('disconnected');
+      }
+    }
+  }
+  sendPing();
+  setInterval(sendPing, 5000);
   setInterval(async () => {
     try {
       const r = await fetch('/api/pending-imports');
@@ -771,66 +902,74 @@
 
   // --- Preview Compositor ---
   function drawPreviewFrame() {
-    const w = state.project.width;
-    const h = state.project.height;
-    if (previewCanvas.width !== w || previewCanvas.height !== h) {
-      previewCanvas.width = w;
-      previewCanvas.height = h;
-    }
-
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, w, h);
-
-    const t = state.playhead;
-    const trackOrder = getVisualTrackOrderMap();
-    const activeVisual = state.project.clips
-      .filter((c) => {
-        const tr = getTrackObj(c.track);
-        const isVisual = tr ? tr.type === 'visual' && !tr.muted : c.track.startsWith('V');
-        return isVisual && t >= c.start && t < c.start + c.duration;
-      })
-      .sort((a, b) => (trackOrder[a.track] || 1) - (trackOrder[b.track] || 1));
-
-    previewEmptyHint.classList.toggle('hidden', state.project.clips.length > 0);
-    previewClipBounds = [];
-
-    for (const clip of activeVisual) {
-      if (clip.clipType === 'text') {
-        const bounds = drawTextLayer(clip, w, h);
-        if (bounds) previewClipBounds.push({ clip, ...bounds });
-        continue;
+    try {
+      const w = state.project.width;
+      const h = state.project.height;
+      if (previewCanvas.width !== w || previewCanvas.height !== h) {
+        previewCanvas.width = w;
+        previewCanvas.height = h;
       }
 
-      const item = getLibItem(clip.libraryId);
-      if (!item) continue;
-      const { el } = getMediaElement(clip, item);
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, w, h);
 
-      if (item.mediaType === 'image') {
-        if (!el.complete || !el.naturalWidth) continue;
-        const bounds = drawScaledLayer(el, el.naturalWidth, el.naturalHeight, clip, w, h);
-        if (bounds) previewClipBounds.push({ clip, ...bounds });
-      } else {
-        if (el.readyState < 2) continue;
-        const bounds = drawScaledLayer(el, el.videoWidth || w, el.videoHeight || h, clip, w, h);
-        if (bounds) previewClipBounds.push({ clip, ...bounds });
+      const t = state.playhead;
+      const trackOrder = getVisualTrackOrderMap();
+      const activeVisual = state.project.clips
+        .filter((c) => {
+          const tr = getTrackObj(c.track);
+          const isVisual = tr ? tr.type === 'visual' && !tr.muted : c.track.startsWith('V');
+          return isVisual && t >= c.start && t < c.start + c.duration;
+        })
+        .sort((a, b) => (trackOrder[a.track] || 1) - (trackOrder[b.track] || 1));
+
+      previewEmptyHint.classList.toggle('hidden', state.project.clips.length > 0);
+      previewClipBounds = [];
+
+      for (const clip of activeVisual) {
+        if (clip.clipType === 'text') {
+          const bounds = drawTextLayer(clip, w, h);
+          if (bounds) previewClipBounds.push({ clip, ...bounds });
+          continue;
+        }
+
+        const item = getLibItem(clip.libraryId);
+        if (!item) continue;
+        const { el } = getMediaElement(clip, item);
+
+        if (item.mediaType === 'image') {
+          if (!el.complete || !el.naturalWidth) continue;
+          const bounds = drawScaledLayer(el, el.naturalWidth, el.naturalHeight, clip, w, h);
+          if (bounds) previewClipBounds.push({ clip, ...bounds });
+        } else {
+          if (el.readyState < 2) continue;
+          const bounds = drawScaledLayer(el, el.videoWidth || w, el.videoHeight || h, clip, w, h);
+          if (bounds) previewClipBounds.push({ clip, ...bounds });
+        }
+      }
+
+      // Draw selection outline for selected text clip (when paused)
+      if (!state.isPlaying && state.selectedClipIds.length === 1) {
+        const sel = previewClipBounds.find((b) => b.clip.id === state.selectedClipId && b.clip.clipType === 'text');
+        if (sel) {
+          ctx.save();
+          ctx.strokeStyle = '#818cf8';
+          ctx.lineWidth = Math.max(2, w / 400);
+          ctx.setLineDash([8, 6]);
+          ctx.strokeRect(sel.x - 6, sel.y - 6, sel.w + 12, sel.h + 12);
+          ctx.restore();
+        }
+      }
+
+      const total = getProjectDuration();
+      timecodeDisplay.textContent = `${formatTime(t)} / ${formatTime(total)}`;
+    } catch (err) {
+      const now = Date.now();
+      if (now - clientErrState.lastRenderErrAt > 5000) {
+        clientErrState.lastRenderErrAt = now;
+        reportClientError('frontend', 'preview.render_error', err);
       }
     }
-
-    // Draw selection outline for selected text clip (when paused)
-    if (!state.isPlaying && state.selectedClipIds.length === 1) {
-      const sel = previewClipBounds.find((b) => b.clip.id === state.selectedClipId && b.clip.clipType === 'text');
-      if (sel) {
-        ctx.save();
-        ctx.strokeStyle = '#818cf8';
-        ctx.lineWidth = Math.max(2, w / 400);
-        ctx.setLineDash([8, 6]);
-        ctx.strokeRect(sel.x - 6, sel.y - 6, sel.w + 12, sel.h + 12);
-        ctx.restore();
-      }
-    }
-
-    const total = getProjectDuration();
-    timecodeDisplay.textContent = `${formatTime(t)} / ${formatTime(total)}`;
   }
 
   function getClipFadeFactor(clip, t) {
@@ -1163,6 +1302,7 @@
   function renderTimeline() {
     cleanupMediaPool();
     ensureProjectTracks(state.project);
+    scheduleRecoverySnapshot();
 
     const totalDur = Math.max(20, getProjectDuration() + 8);
     const headerW = timelineHeaders ? timelineHeaders.offsetWidth : 195;
@@ -2086,6 +2226,7 @@
     if (res.ok) {
       const data = await res.json();
       state.project.id = data.project.id;
+      clearRecoverySnapshot();
       showToast('Project saved!');
     }
   }
@@ -2285,12 +2426,14 @@
     const bar = $('exportProgressBar');
     const statusText = $('exportStatusText');
     const doneActions = $('exportDoneActions');
+    const errorActions = $('exportErrorActions');
     $('exportModalTitle').textContent = 'Exporting Video';
     $('exportConfigView').classList.add('hidden');
     $('exportProgressView').classList.remove('hidden');
     bar.style.width = '3%';
     statusText.textContent = `Starting FFmpeg render (${info.outW}×${info.outH} @ ${info.resolvedFps}fps)...`;
     doneActions.classList.add('hidden');
+    if (errorActions) errorActions.classList.add('hidden');
     modal.classList.remove('hidden');
 
     if (activeExportPoll) {
@@ -2328,6 +2471,8 @@
         activeExportPoll = null;
         $('exportModalTitle').textContent = 'Export Failed';
         statusText.textContent = `Error: ${job.error || 'Export failed'}`;
+        if (errorActions) errorActions.classList.remove('hidden');
+        markErrorIndicator();
       }
     }, 500);
   }
@@ -2397,6 +2542,7 @@
       setSelectedClips([]);
       state.selectedTrackIds = [];
       clearHistory();
+      clearRecoverySnapshot();
       $('projectName').value = state.project.name;
       $('aspectSelect').value = '1280x720';
       renderTimeline();
@@ -2413,6 +2559,12 @@
     $('btnStartExport').addEventListener('click', startExport);
     $('btnCancelExportConfig').addEventListener('click', () => $('exportModal').classList.add('hidden'));
     $('btnExportAgain').addEventListener('click', openExportModal);
+    $('btnExportTryAgain').addEventListener('click', openExportModal);
+    $('btnExportReportIssue').addEventListener('click', () => {
+      const errMsg = $('exportStatusText').textContent || 'Export failed';
+      $('exportModal').classList.add('hidden');
+      openReportModal({ defaultTitle: `Export Failed: ${errMsg.replace(/^Error:\s*/i, '').slice(0, 80)}` });
+    });
     $('exportFpsSelect').addEventListener('change', updateExportSummary);
     $('exportUpscaleSelect').addEventListener('change', updateExportSummary);
     $('exportSharpenSelect').addEventListener('change', updateExportSummary);
@@ -2824,8 +2976,233 @@
     $('btnUpdateAnyway').addEventListener('click', () => startAppUpdate({ saveFirst: false }));
   }
 
+  // --- Diagnostics, Crash Recovery & Report Issue Modal ---
+  function showAlertBanner(mode, crashInfo = null) {
+    const banner = $('appAlertBanner');
+    const text = $('appAlertText');
+    const btnRecover = $('btnAlertRecover');
+    const btnSnapshot = $('btnAlertDownloadSnapshot');
+    const btnReport = $('btnAlertReport');
+    if (!banner || !text) return;
+
+    clientErrState.bannerMode = mode;
+    banner.classList.remove('hidden', 'is-warning');
+    btnRecover.classList.add('hidden');
+    btnSnapshot.classList.add('hidden');
+    btnReport.classList.add('hidden');
+
+    if (mode === 'crash') {
+      clientErrState.previousCrash = crashInfo;
+      text.textContent = 'LightAF Editor closed unexpectedly during your last session.';
+      btnReport.classList.remove('hidden');
+      if (getRecoverySnapshot()) {
+        btnRecover.classList.remove('hidden');
+      }
+    } else if (mode === 'disconnected') {
+      banner.classList.add('is-warning');
+      text.textContent = 'Connection to the local engine was lost. Your timeline snapshot is saved locally.';
+      btnSnapshot.classList.remove('hidden');
+    }
+  }
+
+  function hideAlertBanner() {
+    const banner = $('appAlertBanner');
+    if (banner) banner.classList.add('hidden');
+    clientErrState.bannerMode = null;
+  }
+
+  function recoverTimelineFromSnapshot() {
+    const snap = getRecoverySnapshot();
+    if (!snap || !snap.project) {
+      showToast('No recovery snapshot found.');
+      return;
+    }
+    state.project = snap.project;
+    ensureProjectTracks(state.project);
+    $('projectName').value = state.project.name || 'Untitled Video';
+    const aspectVal = `${state.project.width || 1280}x${state.project.height || 720}`;
+    if ([...$('aspectSelect').options].some((o) => o.value === aspectVal)) {
+      $('aspectSelect').value = aspectVal;
+    }
+    setSelectedClips([]);
+    state.selectedTrackIds = [];
+    clearHistory();
+    renderTimeline();
+    renderInspector();
+    seekPlayhead(0);
+    showToast('Recovered unsaved timeline!');
+  }
+
+  function downloadRecoverySnapshot() {
+    const snap = getRecoverySnapshot() || { savedAt: new Date().toISOString(), project: state.project };
+    const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lightaf-recovery-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function triggerDiagnosticLogDownload() {
+    const a = document.createElement('a');
+    a.href = '/api/diagnostics/logs?download=1';
+    a.download = `LightAFEditor-diagnostic-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.log`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  async function refreshReportLogPreview() {
+    const preview = $('reportLogPreview');
+    const includeLogs = $('reportIncludeLogs').checked;
+    if (!includeLogs) {
+      preview.textContent = '(Diagnostic logs excluded — only your summary and description will be included.)';
+      return;
+    }
+    preview.textContent = 'Loading diagnostic logs...';
+    try {
+      const res = await fetch('/api/diagnostics/logs?limit=40');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      preview.textContent = data.reportText || 'No diagnostic logs available.';
+    } catch (err) {
+      preview.textContent = `Could not load backend logs (${err.message}).`;
+    }
+  }
+
+  function openReportModal({ defaultTitle = '', defaultDescription = '' } = {}) {
+    if (defaultTitle) $('reportTitle').value = defaultTitle;
+    if (defaultDescription) $('reportDescription').value = defaultDescription;
+    $('reportModal').classList.remove('hidden');
+    refreshReportLogPreview();
+  }
+
+  async function checkDiagnosticsStatus() {
+    try {
+      const res = await fetch('/api/diagnostics/status');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.recentErrorCount > 0) {
+        markErrorIndicator();
+      }
+      if (data.previousCrash) {
+        markErrorIndicator();
+        showAlertBanner('crash', data.previousCrash);
+      }
+    } catch {}
+  }
+
+  function initDiagnosticsControls() {
+    window.addEventListener('error', (event) => {
+      const err = event.error || new Error(event.message || 'Uncaught frontend error');
+      reportClientError('frontend', 'window.error', err, {
+        filename: event.filename || '',
+        lineno: event.lineno || 0,
+        colno: event.colno || 0,
+      }, { notify: true });
+    });
+
+    window.addEventListener('unhandledrejection', (event) => {
+      const reason = event.reason;
+      reportClientError(
+        'frontend',
+        'window.unhandledrejection',
+        reason instanceof Error ? reason : String(reason || 'Unhandled promise rejection'),
+        {},
+        { notify: true }
+      );
+    });
+
+    $('btnReportIssue').addEventListener('click', () => openReportModal());
+    $('btnCloseReport').addEventListener('click', () => $('reportModal').classList.add('hidden'));
+    $('reportIncludeLogs').addEventListener('change', refreshReportLogPreview);
+
+    $('btnReportOpenLogs').addEventListener('click', () => {
+      fetch('/api/diagnostics/open-logs', { method: 'POST' }).catch(() => {});
+    });
+
+    $('btnReportDownload').addEventListener('click', () => {
+      triggerDiagnosticLogDownload();
+      showToast('Diagnostic log downloaded.');
+    });
+
+    $('btnReportCopy').addEventListener('click', async () => {
+      try {
+        const res = await fetch('/api/diagnostics/issue-url', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: $('reportTitle').value.trim(),
+            userNote: $('reportDescription').value.trim(),
+            includeLogs: $('reportIncludeLogs').checked,
+            projectSummary: getProjectSummary(),
+          }),
+        });
+        const data = await res.json();
+        await navigator.clipboard.writeText(data.markdownReport || $('reportLogPreview').textContent);
+        showToast('Report copied to clipboard!');
+      } catch {
+        showToast('Failed to copy report.');
+      }
+    });
+
+    $('btnReportOpenGithub').addEventListener('click', async () => {
+      const includeLogs = $('reportIncludeLogs').checked;
+      if (includeLogs) {
+        triggerDiagnosticLogDownload();
+      }
+      try {
+        const res = await fetch('/api/diagnostics/issue-url', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: $('reportTitle').value.trim(),
+            userNote: $('reportDescription').value.trim(),
+            includeLogs,
+            projectSummary: getProjectSummary(),
+          }),
+        });
+        const data = await res.json();
+        if (data.issueUrl) {
+          window.open(data.issueUrl, '_blank', 'noopener,noreferrer');
+        }
+        if (clientErrState.previousCrash) {
+          fetch('/api/diagnostics/dismiss-crash', { method: 'POST' }).catch(() => {});
+          clientErrState.previousCrash = null;
+          if (clientErrState.bannerMode === 'crash') hideAlertBanner();
+        }
+      } catch {
+        window.open('https://github.com/tlphaphach/light_af_editor/issues/new?labels=bug', '_blank', 'noopener,noreferrer');
+      }
+    });
+
+    $('btnAlertReport').addEventListener('click', () => {
+      const msg = clientErrState.previousCrash?.message || 'Unexpected crash in previous session';
+      openReportModal({ defaultTitle: `Crash Report: ${msg.slice(0, 80)}` });
+    });
+
+    $('btnAlertRecover').addEventListener('click', () => {
+      recoverTimelineFromSnapshot();
+      fetch('/api/diagnostics/dismiss-crash', { method: 'POST' }).catch(() => {});
+      hideAlertBanner();
+    });
+
+    $('btnAlertDownloadSnapshot').addEventListener('click', downloadRecoverySnapshot);
+
+    $('btnAlertDismiss').addEventListener('click', () => {
+      if (clientErrState.bannerMode === 'crash') {
+        fetch('/api/diagnostics/dismiss-crash', { method: 'POST' }).catch(() => {});
+      }
+      hideAlertBanner();
+    });
+  }
+
   // --- Boot ---
   initControls();
+  initDiagnosticsControls();
   bindInspectorInputs();
   initRulerScrub();
   initDragAndDrop();
@@ -2835,5 +3212,6 @@
   loadLibrary().then(handleInitialImportParam);
   renderTimeline();
   drawPreviewFrame();
+  checkDiagnosticsStatus();
   checkForUpdates({ silent: true });
 })();

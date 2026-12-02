@@ -29,6 +29,8 @@ A lightweight, portable Windows video & meme editor with a **persistent Meme & S
 - **Windows File Explorer Integration**:
   - One-click **Explorer Menu** toggle in the top bar registers **Edit with LightAF Editor** (at the top of the classic / `Shift + Right-Click` menu) and **Open with → LightAF Editor** (per-user registry, no admin rights required).
   - Right-clicking any supported video, audio, or image file launches the editor (or sends it to the already-open window), saves it to your Library, and places it onto the timeline automatically.
+- **Crash Recovery, Local Logs & Issue Reporting**:
+  - Graceful global error handling across the launcher, backend, and UI with rotating sanitized JSONL logs in `data/logs/`, automatic timeline snapshot recovery after unexpected crashes, and a **`Report Issue`** dialog that downloads a `.log` bundle and opens a pre-filled GitHub Issue.
 
 ## Tech Stack
 
@@ -48,10 +50,13 @@ light_af_editor/
 ├── server.js               # Local HTTP server, Range streaming, REST API
 ├── ffmpeg-helper.js        # FFmpeg probing, thumbnailing, & MP4 export pipeline
 ├── updater.js              # GitHub Releases update checker & portable self-updater
+├── logger.js               # Rotating sanitized JSONL logger, crash state, & issue URL builder
 ├── package.json
 ├── CHANGELOG.md            # Version history & release notes
 ├── USER_GUIDE.md           # Step-by-step user guide
 ├── rule.md                 # Documentation consistency rules
+├── test/
+│   └── diagnostics.test.js # Automated tests for logging, sanitization, & crash detection
 ├── public/
 │   ├── index.html          # Main editor UI
 │   ├── styles.css          # Dark & Light theme styles
@@ -64,6 +69,7 @@ light_af_editor/
 │   ├── library/            # Persisted media files
 │   ├── thumbs/             # Generated thumbnails
 │   ├── projects/           # Saved timeline projects (.json)
+│   ├── logs/               # Rotating diagnostic logs & crash state
 │   └── library.json        # Library index
 └── exports/                # Rendered MP4 outputs
 ```
@@ -71,7 +77,7 @@ light_af_editor/
 ## Quick Start
 
 ### 1. For End Users (Portable Zip — No Installation Needed)
-1. Download `LightAFEditor-v1.4.1-Portable.zip` from the [**Releases**](../../releases) page.
+1. Download `LightAFEditor-v1.5.0-Portable.zip` from the [**Releases**](../../releases) page.
 2. Right-click the `.zip` → **Extract All...** anywhere (Desktop, Documents, or a USB drive).
 3. Double-click **`LightAFEditor.exe`** (Node.js and FFmpeg are already bundled inside).
 

@@ -2,6 +2,17 @@
 
 All notable changes to **LightAF Editor** are documented in this file.
 
+## [1.5.0] - 2026-12-03
+
+### Added
+- **Structured Local Logging & Crash Detection (`logger.js`)**: Added daily rotating JSONL logs in `data/logs/` (5 MB cap, 7-day / 10-file retention), automatic masking of local user paths and tokens, deterministic error fingerprinting, and unclean-exit / fatal crash detection across sessions.
+- **Crash Recovery & Report Issue UI**: Added a top-bar **`Report Issue`** button (with error indicator dot), automatic crash recovery and connection-lost banners with **`Recover Timeline`** / **`Download Snapshot`** from `localStorage`, a **`Report Issue`** button on export failures, and a **Report Issue & Diagnostics** modal with **`Open Logs Folder`**, **`Copy Report`**, **`Download Log`**, and **`Download Log & Open GitHub Issue`**.
+- **Launcher Startup Diagnostics (`launcher.cs`)**: Added `data/logs/launcher.log` logging and early-exit / timeout detection in `LightAFEditor.exe` with a prompt to open the logs folder instead of opening an empty browser window.
+- **Diagnostics Test Suite (`test/diagnostics.test.js`)**: Added automated `node --test` coverage for PII sanitization, log rotation, fingerprinting, crash detection, and pre-filled GitHub Issue URL generation.
+
+### Fixed
+- **Backend Stream & JSON Resilience (`server.js`)**: Added stream error guards on media/static file responses, `res.headersSent` guards in the global error handler, cleanup of failed library uploads, atomic `.tmp` + rename writes for `library.json` and project saves, and automatic `.corrupt-<timestamp>.json` backups on malformed JSON.
+
 ## [1.4.1] - 2026-12-03
 
 ### Changed
