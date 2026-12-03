@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
-const { probeMedia, generateThumbnail, exportTimeline } = require('./ffmpeg-helper');
+const { probeMedia, generateThumbnail, cancelProcess, exportTimeline } = require('./ffmpeg-helper');
 const { checkForUpdate, prepareAndLaunchUpdate } = require('./updater');
 const { createLogger, buildGithubIssueUrl } = require('./logger');
 
@@ -727,6 +727,15 @@ const server = http.createServer(async (req, res) => {
 
     // --- API: Export ---
     if (req.method === 'POST' && pathname === '/api/export') {
+      for (const [runningId, entry] of exportJobs.entries()) {
+        if (entry && entry.job && entry.job.status === 'running') {
+          return sendJson(res, 409, {
+            error: 'An export is already in progress.',
+            activeJobId: runningId,
+          });
+        }
+      }
+
       const body = await readJsonBody(req);
       const items = await ensureVideoFpsMetadata(readLibrary());
       const libraryMap = new Map(items.map((i) => [i.id, i]));
@@ -749,18 +758,50 @@ const server = http.createServer(async (req, res) => {
         downloadUrl: `/exports/${encodeURIComponent(outFilename)}`,
         error: null,
       };
-      exportJobs.set(jobId, job);
+      const runtime = {
+        proc: null,
+        outPath,
+        abortController: new AbortController(),
+        cancelled: false,
+      };
+      exportJobs.set(jobId, { job, runtime });
 
-      exportTimeline(body, libraryMap, LIBRARY_DIR, outPath, (pct, msg) => {
-        job.progress = pct;
-        job.message = msg;
-      })
+      exportTimeline(
+        body,
+        libraryMap,
+        LIBRARY_DIR,
+        outPath,
+        (pct, msg) => {
+          if (!runtime.cancelled) {
+            job.progress = pct;
+            job.message = msg;
+          }
+        },
+        {
+          signal: runtime.abortController.signal,
+          onSpawn: (proc) => {
+            runtime.proc = proc;
+            if (runtime.cancelled) {
+              cancelProcess(proc);
+            }
+          },
+        }
+      )
         .then(() => {
+          if (runtime.cancelled) return;
           job.status = 'done';
           job.progress = 100;
           job.message = 'Export complete!';
         })
         .catch((err) => {
+          if (runtime.cancelled || (err && (err.cancelled || err.code === 'CANCELLED'))) {
+            job.status = 'cancelled';
+            job.message = 'Export cancelled';
+            try {
+              if (fs.existsSync(outPath)) fs.unlinkSync(outPath);
+            } catch {}
+            return;
+          }
           logger.error('backend', 'export.failed', err, {
             jobId,
             code: err.code,
@@ -780,11 +821,37 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 202, { jobId });
     }
 
+    if (req.method === 'POST' && pathname.startsWith('/api/export/') && pathname.endsWith('/cancel')) {
+      const jobId = pathname.slice('/api/export/'.length, -'/cancel'.length);
+      const entry = exportJobs.get(jobId);
+      if (!entry) return sendJson(res, 404, { error: 'Job not found' });
+
+      const { job, runtime } = entry;
+      if (job.status !== 'running') {
+        return sendJson(res, 200, { ok: true, status: job.status, alreadyFinished: true });
+      }
+
+      runtime.cancelled = true;
+      job.status = 'cancelled';
+      job.message = 'Export cancelled';
+      logger.info('backend', 'export.cancelled', `Export job ${jobId} cancelled by user`, { jobId });
+
+      runtime.abortController.abort();
+      if (runtime.proc) {
+        cancelProcess(runtime.proc);
+      }
+      try {
+        if (fs.existsSync(runtime.outPath)) fs.unlinkSync(runtime.outPath);
+      } catch {}
+
+      return sendJson(res, 200, { ok: true, status: 'cancelled' });
+    }
+
     if (req.method === 'GET' && pathname.startsWith('/api/export/')) {
       const jobId = pathname.slice('/api/export/'.length);
-      const job = exportJobs.get(jobId);
-      if (!job) return sendJson(res, 404, { error: 'Job not found' });
-      return sendJson(res, 200, job);
+      const entry = exportJobs.get(jobId);
+      if (!entry) return sendJson(res, 404, { error: 'Job not found' });
+      return sendJson(res, 200, entry.job);
     }
 
     if (req.method === 'POST' && pathname === '/api/open-exports') {

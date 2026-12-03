@@ -1,6 +1,6 @@
 {
   "name": "light_af_editor",
-  "version": "2.0.1-beta.1",
+  "version": "2.0.1-beta.2",
   "description": "A light, portable Windows video & meme editor with a persistent Meme & Sound Library and FFmpeg export up to 4K.",
   "main": "server.js",
   "scripts": {

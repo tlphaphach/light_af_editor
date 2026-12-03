@@ -9,12 +9,22 @@ const ffmpegPath = require('ffmpeg-static');
 const {
   probeMedia,
   estimateWindowsCommandLength,
+  computeViewportCropAndScale,
   exportTimeline,
 } = require('../ffmpeg-helper');
 
 function listLightafTempFiles() {
   return new Set(
-    fs.readdirSync(os.tmpdir()).filter((f) => f.startsWith('lightaf_filter_') || f.startsWith('lightaf_txt_'))
+    fs
+      .readdirSync(os.tmpdir())
+      .filter(
+        (f) =>
+          f.startsWith('lightaf_filter_') ||
+          f.startsWith('lightaf_txt_') ||
+          f.startsWith('lightaf_chunk_') ||
+          f.startsWith('lightaf_audio_') ||
+          f.startsWith('lightaf_concat_')
+      )
   );
 }
 
@@ -205,6 +215,97 @@ describe('ffmpeg-helper.js ENAMETOOLONG prevention (issue #8)', () => {
     assert.equal(probed.hasAudio, true);
     assert.ok(probed.duration >= 0.5);
 
+    const afterTemp = listLightafTempFiles();
+    for (const f of afterTemp) {
+      assert.ok(beforeTemp.has(f), `Leaked temp file: ${f}`);
+    }
+  });
+
+  it('computes viewport crop-before-scale for zoomed clips and culls off-screen clips', () => {
+    // 1920x1080 source on 1440x2560 canvas at scale=500% (Tokyo project pattern)
+    const zoomed = computeViewportCropAndScale(1920, 1080, 1440, 2560, 500, 0, 0);
+    assert.equal(zoomed.skip, false);
+    assert.ok(zoomed.crop);
+    assert.ok(zoomed.crop.w < 1920);
+    assert.ok(zoomed.crop.h < 1080);
+    assert.ok(zoomed.targetW <= 1440);
+    assert.ok(zoomed.targetH <= 2560);
+    assert.equal(zoomed.exactScale, true);
+
+    // Off-screen clip should be skipped
+    const offscreen = computeViewportCropAndScale(1920, 1080, 1440, 2560, 500, 500, 0);
+    assert.equal(offscreen.skip, true);
+
+    // Normal scale=100% fits inside canvas without cropping
+    const normal = computeViewportCropAndScale(1920, 1080, 1440, 2560, 100, 0, 0);
+    assert.equal(normal.skip, false);
+    assert.equal(normal.crop, null);
+  });
+
+  it('exports chunked video + single audio pass cleanly and cleans temp files', async () => {
+    const beforeTemp = listLightafTempFiles();
+
+    const project = {
+      width: 320,
+      height: 180,
+      fps: 15,
+      tracks: [
+        { id: 'V2', type: 'visual', muted: false },
+        { id: 'V1', type: 'visual', muted: false },
+      ],
+      clips: [
+        { id: 'v1', libraryId: 'vid-1', track: 'V1', start: 0, duration: 0.4, inPoint: 0, volume: 80, fadeIn: 0.1 },
+        { id: 'v2', libraryId: 'vid-1', track: 'V1', start: 0.4, duration: 0.4, inPoint: 0, volume: 80 },
+        { id: 'v3', libraryId: 'vid-1', track: 'V1', start: 0.8, duration: 0.4, inPoint: 0, volume: 80, fadeOut: 0.1 },
+        { id: 'i1', libraryId: 'img-1', track: 'V2', start: 0.2, duration: 0.5, scale: 50 },
+      ],
+    };
+
+    const outPath = path.join(outDir, 'chunked_export.mp4');
+    const result = await exportTimeline(project, libraryMap, libraryDir, outPath, null, {
+      chunkThreshold: 2,
+    });
+    assert.equal(result, outPath);
+    assert.ok(fs.existsSync(outPath));
+
+    const probed = await probeMedia(outPath);
+    assert.equal(probed.hasVideo, true);
+    assert.equal(probed.hasAudio, true);
+    assert.ok(probed.duration >= 1.0);
+
+    const afterTemp = listLightafTempFiles();
+    for (const f of afterTemp) {
+      assert.ok(beforeTemp.has(f), `Leaked temp file: ${f}`);
+    }
+  });
+
+  it('cancels an active export via AbortController and cleans up partial/temp files', async () => {
+    const beforeTemp = listLightafTempFiles();
+    const ac = new AbortController();
+
+    const project = {
+      width: 320,
+      height: 180,
+      fps: 15,
+      tracks: [{ id: 'V1', type: 'visual', muted: false }],
+      clips: [
+        { id: 'v1', libraryId: 'vid-1', track: 'V1', start: 0, duration: 0.5, inPoint: 0, volume: 80 },
+      ],
+    };
+
+    const outPath = path.join(outDir, 'cancelled_export.mp4');
+    await assert.rejects(
+      () =>
+        exportTimeline(project, libraryMap, libraryDir, outPath, null, {
+          signal: ac.signal,
+          onSpawn: () => {
+            setTimeout(() => ac.abort(), 10);
+          },
+        }),
+      (err) => err && (err.cancelled === true || err.code === 'CANCELLED')
+    );
+
+    assert.equal(fs.existsSync(outPath), false);
     const afterTemp = listLightafTempFiles();
     for (const f of afterTemp) {
       assert.ok(beforeTemp.has(f), `Leaked temp file: ${f}`);
