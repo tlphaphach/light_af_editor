@@ -56,7 +56,8 @@ light_af_editor/
 ├── USER_GUIDE.md           # Step-by-step user guide
 ├── rule.md                 # Documentation consistency rules
 ├── test/
-│   └── diagnostics.test.js # Automated tests for logging, sanitization, & crash detection
+│   ├── diagnostics.test.js # Automated tests for logging, sanitization, & crash detection
+│   └── export-enametoolong.test.js # Automated tests for large-timeline export & deduplication
 ├── public/
 │   ├── index.html          # Main editor UI
 │   ├── styles.css          # Dark & Light theme styles
@@ -77,7 +78,7 @@ light_af_editor/
 ## Quick Start
 
 ### 1. For End Users (Portable Zip — No Installation Needed)
-1. Download `LightAFEditor-v2.0.0-Portable.zip` from the [**Releases**](../../releases) page.
+1. Download `LightAFEditor-v2.0.1-beta.1-Portable.zip` from the [**Releases**](../../releases) page.
 2. Right-click the `.zip` → **Extract All...** anywhere (Desktop, Documents, or a USB drive).
 3. Double-click **`LightAFEditor.exe`** (Node.js and FFmpeg are already bundled inside).
 
