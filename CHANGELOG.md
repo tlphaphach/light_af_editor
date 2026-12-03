@@ -2,6 +2,22 @@
 
 All notable changes to **LightAF Editor** are documented in this file.
 
+## [2.0.0] - 2026-12-03
+
+### Added
+- **LightAF Studio Hardware UI Redesign (Dark & Light Themes)**: Rebuilt the editor UI around a hardware-tactile studio design with **Warm Graphite + Signal Vermilion (`#FF4D2D`)** Dark Mode and **Drafting Paper Alabaster + Deep Vermilion (`#E03E1F`)** Light Mode, `4px` corners, `1px` structural hairlines, `Space Grotesk` / `Plus Jakarta Sans` / `JetBrains Mono` tabular typography, offline-safe inline SVG icons, a de-cluttered borderless topbar, grouped Clip Inspector cards with vermilion-filled sliders, viewfinder preview corner guides + active layer HUD badge, diamond-head timeline playhead, studio-styled modals, and a bottom studio status bar.
+- **New High-Resolution App Logo (Viewfinder & Timeline Playhead)**: Replaced the app icons with a crisp `512×512` Dark Graphite icon (`public/logo.png`), matching `512×512` Light Alabaster icon (`public/logo-light.png`), and multi-size Windows executable icon (`public/logo.ico`).
+- **Resizable Timeline Track Headers**: Added a draggable resize handle on the `TRACKS` column (`140px–380px`, persisted in `localStorage`) with widened `6px` track color indicators and monospace layer-type prefixes (`V1`, `V2`, `A1`, `A2`, …).
+- **Unique Random Layer Colors**: Newly added layers via **`New Video Layer`** or **`New Audio Layer`** automatically receive a distinct color not currently used by any existing track.
+
+### Changed
+- **Renamed Timeline Add Buttons**: Updated **`+ Text`**, **`+ Video Layer`**, and **`+ Audio Layer`** to **`New Text`**, **`New Video Layer`**, and **`New Audio Layer`**.
+- **Cleaner Library Cards & Auto-Hiding Preview Bar**: Replaced emoji icons on audio/SFX cards with multi-bar SVG waveforms, moved card actions into a hover overlay (`Preview`, `Add`, `Edit`), hid the dropzone hint automatically once media is present, and wired the Library preview bar to hide automatically when playback finishes.
+- **Start-Aligned Repeating Clip Labels**: Long timeline clips now align their title to the left edge and repeat cleanly at regular intervals across the clip.
+
+### Fixed
+- **Multi-Aspect Preview Containment**: Fixed `9:16` vertical preview canvas overflow using `container-type: size` bounds on `.preview-stage` so vertical and square canvases remain strictly framed without occluding the topbar, transport bar, or timeline.
+
 ## [1.5.0] - 2026-12-03
 
 ### Added

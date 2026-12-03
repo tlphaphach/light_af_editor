@@ -9,23 +9,23 @@ A lightweight, portable Windows video & meme editor with a **persistent Meme & S
 ## Features
 
 - **Portable & Zero-Bloat**: Runs directly from a single folder on Windows via `LightAFEditor.exe` (opens in a standalone Microsoft Edge app window). All media, thumbnails, projects, and exports stay inside the folder.
-- **Built-In App Updater**: Automatically checks GitHub Releases on every startup with a 4-state top-bar button (**`Check for update`** / **`Checking for update`** / **`Up to date`** / **`Update available`**) and one-click in-place portable updating that preserves `data/` and `exports/`.
+- **Built-In App Updater**: Automatically checks GitHub Releases on every startup with a 4-state top-bar button (**`Check Update`** / **`Checking for update`** / **`Up to date`** / **`Update available`**) and one-click in-place portable updating that preserves `data/` and `exports/`.
 - **Persistent Meme & Sound Library**:
   - Drag and drop or select videos, meme clips, sound effects, and images.
   - Files are copied into `data/library/` with auto-generated thumbnails (`data/thumbs/`) and metadata (`data/library.json`), so they stay available across sessions and new projects.
   - Filter by **All**, **★ Fav**, **Memes**, **SFX**, **Footage**, **Images**, search by name, quick-preview in place, multi-select to bulk delete, and drag-and-drop onto the timeline.
 - **Multi-Track Timeline & Custom Layers**:
-  - Starts with `V2` (Overlay / Meme), `V1` (Main Video), `A1` (SFX / Sound), `A2` (Music / Audio), plus **`+ Video Layer`** and **`+ Audio Layer`** to add unlimited custom layers with custom names, colors, and mute/hide toggles.
+  - Starts with `V2` (Overlay / Meme), `V1` (Main Video), `A1` (SFX / Sound), `A2` (Music / Audio), plus **`New Video Layer`** and **`New Audio Layer`** to add unlimited custom layers with unique random colors, custom names, resizable `TRACKS` header width (`140px–380px`), and mute/hide toggles.
   - Drag to move, drag edges to trim, **Multi-Track & Multi-Clip Selection** (`Ctrl+Click`, `Shift+Click`, marquee box), **Undo (`Ctrl+Z`)**, **Redo (`Ctrl+Y` / `Ctrl+Shift+Z`)**, **Split (`S`)**, **Duplicate (`Ctrl+D`)**, **Delete (`Del`)**, edge snapping, `Ctrl + Scroll` timeline zoom, and automatic playhead scrolling.
 - **Text Overlays & Clip Inspector**:
-  - Add **`+ Text`** overlays with multi-line text, font family, size (`16px–220px`), bold/italic, text color, outline, background box, and **direct drag-to-position** on the preview canvas (exported via FFmpeg `drawtext`).
+  - Add **`New Text`** overlays with multi-line text, font family, size (`16px–220px`), bold/italic, text color, outline, background box, and **direct drag-to-position** on the preview canvas (exported via FFmpeg `drawtext`).
   - Adjust **Speed (`0.1x–100x`)** with `1x` reset, **Fade In / Fade Out** durations (visual alpha & audio gain), **Volume (`0%–200%`)**, **Mute**, **Opacity (`0%–100%`)**, and overlay **Scale (`10%–500%`) / Position X / Position Y** for memes and images.
   - Inspect media properties (format, resolution, frame rate, duration, file size, and audio/video streams), or bulk-edit volume/mute/opacity when multiple clips are selected.
 - **High-Resolution Export, 60fps Retention & Output Upscaling**:
   - Export MP4 (H.264 + AAC) in **720p**, **1080p**, **2K (1440p)**, **4K (2160p)**, **9:16 Vertical (1080p/2K/4K)**, and **1:1 Square** via an **Export Settings** dialog.
   - Automatically retains and exports **60 fps** when timeline footage is 60fps (with manual `60 fps` / `30 fps` / `24 fps` overrides), and supports **Output Upscaling** (`1.5x`, `2x`, `1080p`, `2K`, `4K`) using FFmpeg **Lanczos** scaling and optional **Contrast Adaptive Sharpening (CAS)**.
-- **Dark & Light Themes**:
-  - Pill toggle switch between Dark and Light studio themes with matching app logo and persisted preference.
+- **Dark & Light Studio Hardware Themes**:
+  - Top-bar theme toggle between **Warm Graphite + Signal Vermilion** Dark Mode and **Drafting Paper Alabaster + Deep Vermilion** Light Mode with matching `512×512` Viewfinder & Playhead app logos and persisted preference.
 - **Windows File Explorer Integration**:
   - One-click **Explorer Menu** toggle in the top bar registers **Edit with LightAF Editor** (at the top of the classic / `Shift + Right-Click` menu) and **Open with → LightAF Editor** (per-user registry, no admin rights required).
   - Right-clicking any supported video, audio, or image file launches the editor (or sends it to the already-open window), saves it to your Library, and places it onto the timeline automatically.
@@ -77,7 +77,7 @@ light_af_editor/
 ## Quick Start
 
 ### 1. For End Users (Portable Zip — No Installation Needed)
-1. Download `LightAFEditor-v1.5.0-Portable.zip` from the [**Releases**](../../releases) page.
+1. Download `LightAFEditor-v2.0.0-Portable.zip` from the [**Releases**](../../releases) page.
 2. Right-click the `.zip` → **Extract All...** anywhere (Desktop, Documents, or a USB drive).
 3. Double-click **`LightAFEditor.exe`** (Node.js and FFmpeg are already bundled inside).
 

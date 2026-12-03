@@ -11,7 +11,7 @@ Welcome to **LightAF Editor**, a lightweight, portable Windows video & meme edit
 - **No extra software required** when using the portable release zip (`releases/LightAFEditor-v<version>-Portable.zip`)—both Node.js and FFmpeg are already bundled inside.
 
 ### Setup Steps (Portable Release)
-1. Download `LightAFEditor-v1.5.0-Portable.zip` from the [**GitHub Releases**](../../releases) page (or from `releases/`).
+1. Download `LightAFEditor-v2.0.0-Portable.zip` from the [**GitHub Releases**](../../releases) page (or from `releases/`).
 2. Right-click the `.zip` file → **Extract All...** and extract the `LightAFEditor` folder anywhere you like (Desktop, Documents, or a USB drive).
 3. Open the extracted folder and double-click **`LightAFEditor.exe`** to launch the editor.
 
@@ -34,11 +34,11 @@ The **Library** on the left panel is permanent—anything you add stays there ev
 - **Filter Tabs**: Switch between **All**, **★ Fav**, **Memes**, **SFX**, **Footage**, and **Images**.
 - **Search**: Type in the search box to filter by name or category.
 - **Favorite (`★`)**: Click the star on any card to pin your go-to memes and sounds.
-- **Quick Preview (`▶`)**: Play any meme or sound effect right inside the Library without adding it to the timeline.
-- **Edit / Properties (`⋯`)**: Rename a clip, change its category (`Meme`, `SFX`, `Footage`, `Image`), view its **Media Properties** (format, resolution, frame rate, duration, size, streams), or delete it from the Library.
+- **Quick Preview (▶)**: Hover over any card and click the play icon to preview the meme or sound effect right inside the Library without adding it to the timeline (the preview bar automatically hides once playback finishes).
+- **Edit / Properties (✎)**: Hover over a card and click the edit icon to rename a clip, change its category (`Meme`, `SFX`, `Footage`, `Image`), view its **Media Properties** (format, resolution, frame rate, duration, size, streams), or delete it from the Library.
 - **Multi-Select & Bulk Delete**:
   1. Hover over any Library card and check its bottom-left checkbox, or use **`Ctrl + Click`** (toggle) / **`Shift + Click`** (range) to select multiple items.
-  2. Use the selection bar at the top of the Library to click **All**, **Clear**, or **🗑 Delete** to remove all selected items at once.
+  2. Use the selection bar at the top of the Library to click **All**, **Clear**, or **Delete** to remove all selected items at once.
 
 ---
 
@@ -50,16 +50,17 @@ The **Library** on the left panel is permanent—anything you add stays there ev
   - **`V1` (Main Video)**: Base video layer.
   - **`A1` (SFX / Sound)**: Sound effects and meme audio.
   - **`A2` (Music / Audio)**: Background music or secondary audio.
-- Or click **`+ Add`** (or double-click a Library card) to insert it at the current red playhead position.
+- Or hover over a Library card and click its **`+`** quick-action button (or double-click a Library card) to insert it at the current red playhead position.
 
-### Custom Layers (Rename, Recolor, Mute/Hide & Delete)
-- Click **`+ Video Layer`** or **`+ Audio Layer`** in the timeline toolbar to add extra visual (`V3`, `V4`, …) or audio (`A3`, `A4`, …) layers.
-- **Rename a Layer**: Double-click the layer's name or click its **`✎`** button, type a new name, and press **`Enter`**.
-- **Recolor a Layer**: Click the color swatch on the track header to pick a custom color for the layer badge and accent.
-- **Mute / Hide or Delete**: Click the **`👁`** / **`🔊`** icon to hide a visual layer or mute an audio track, or click **`✕`** to delete a layer *(at least 1 visual and 1 audio layer must remain)*.
+### Custom Layers (Rename, Recolor, Resize, Mute/Hide & Delete)
+- Click **`New Video Layer`** or **`New Audio Layer`** in the timeline toolbar to add extra visual (`V3`, `V4`, …) or audio (`A3`, `A4`, …) layers—each new layer automatically receives a unique color.
+- **Resize Track Header Column**: Drag the right border of the **`TRACKS`** column (`140px–380px`) to widen or narrow track names; your width is saved automatically.
+- **Rename a Layer**: Double-click the layer's name or hover over the track header and click its edit (**`✎`**) button, type a new name, and press **`Enter`**.
+- **Recolor a Layer**: Hover over the track header and click the color swatch to pick a custom color for the layer indicator.
+- **Mute / Hide or Delete**: Hover over the track header and click the eye/speaker icon to hide a visual layer or mute an audio track, or click **`✕`** to delete a layer *(at least 1 visual and 1 audio layer must remain)*.
 
 ### Adding & Positioning Text
-1. Move the playhead to where you want the text to appear and click **`+ Text`** in the timeline toolbar.
+1. Move the playhead to where you want the text to appear and click **`New Text`** in the timeline toolbar.
 2. In the **Clip Inspector** on the right, customize **Text Content** (supports multiple lines), **Font**, **Size (`16px–220px`)**, **Bold / Italic**, **Text Color**, **Outline Color & Width (`0px–16px`)**, and **Box Color & Opacity (`0%–100%`)**.
 3. **Position the Text**: Drag the text directly on the preview canvas, or fine-tune **Position X** and **Position Y** (`-50%` to `50%`) in the Inspector (click **Center** to reset).
 
@@ -100,10 +101,10 @@ Click any clip on the timeline to open its settings in the right-hand **Clip Ins
 ## 5. Themes, Projects & Exporting
 
 ### Dark / Light Theme
-- Use the **🌙 Dark / ☀ Light** pill toggle switch in the top-right bar to switch themes. Your preference is saved automatically, and the app logo adapts to match.
+- Click the contrast icon button in the top-right bar to switch between **Dark Mode** (Warm Graphite + Signal Vermilion) and **Light Mode** (Drafting Paper Alabaster + Deep Vermilion). Your preference is saved automatically, and the app logo adapts to match.
 
 ### Windows File Explorer Right-Click Menu
-1. Click the **Explorer Menu** pill toggle in the top-right bar to turn it **ON** (click again anytime to remove it—no administrator privileges required).
+1. Click **`Explorer Menu`** in the top-right bar to turn it **ON** (click again anytime to remove it—no administrator privileges required).
 2. Right-click any video, audio, or image file in Windows File Explorer:
    - Choose **Open with → LightAF Editor** directly from the first menu, **or**
    - Hold **`Shift` + Right-Click** (or click **Show more options**) and select **Edit with LightAF Editor** at the top of the menu.

@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LightAF Editor — Portable Video & Meme Editor</title>
+  <title>LightAF Editor — Portable Video &amp; Meme Editor</title>
   <link rel="icon" type="image/png" href="/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -16,39 +19,46 @@
           <img src="/logo.png" class="brand-logo" alt="LightAF Editor Logo" />
           <span>LightAF Editor</span>
         </div>
+        <span class="topbar-sep" aria-hidden="true"></span>
         <input id="projectName" class="project-name-input" type="text" value="Untitled Video" title="Project Name" />
         <select id="aspectSelect" class="select-compact" title="Canvas Resolution">
-          <option value="1280x720">16:9 (720p HD)</option>
-          <option value="1920x1080">16:9 (1080p FHD)</option>
-          <option value="2560x1440">16:9 (2K QHD)</option>
-          <option value="3840x2160">16:9 (4K UHD)</option>
-          <option value="1080x1920">9:16 (1080p Shorts/TikTok)</option>
-          <option value="1440x2560">9:16 (2K Vertical)</option>
-          <option value="2160x3840">9:16 (4K Vertical)</option>
-          <option value="1080x1080">1:1 (Square)</option>
+          <option value="1280x720">16:9 · 720p HD</option>
+          <option value="1920x1080">16:9 · 1080p FHD</option>
+          <option value="2560x1440">16:9 · 2K QHD</option>
+          <option value="3840x2160">16:9 · 4K UHD</option>
+          <option value="1080x1920">9:16 · 1080p Shorts</option>
+          <option value="1440x2560">9:16 · 2K Vertical</option>
+          <option value="2160x3840">9:16 · 4K Vertical</option>
+          <option value="1080x1080">1:1 · Square</option>
         </select>
       </div>
       <div class="topbar-right">
-        <button id="btnReportIssue" class="btn btn-ghost btn-report" type="button" title="View logs & report an issue">
+        <button id="btnReportIssue" class="topbar-util-btn btn-report" type="button" title="View logs &amp; report an issue">
+          <span class="util-dot" aria-hidden="true"></span>
           <span class="error-dot hidden" id="reportErrorDot"></span>
           <span>Report Issue</span>
         </button>
-        <button id="btnCheckUpdate" class="btn btn-ghost btn-update" type="button" title="Check for app updates">
+        <button id="btnCheckUpdate" class="topbar-util-btn btn-update" type="button" title="Check for app updates">
           <span class="update-dot hidden" id="updateDot"></span>
-          <span id="updateBtnLabel">Check for update</span>
+          <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2"/><path d="M8 5v5m0 0-2-2m2 2 2-2"/></svg>
+          <span id="updateBtnLabel">Check Update</span>
         </button>
-        <button id="btnContextMenu" class="toggle-btn" type="button" aria-pressed="false" title="Toggle 'Edit with LightAF Editor' in Windows File Explorer right-click menu">
-          <span class="toggle-track"><span class="toggle-thumb"></span></span>
-          <span class="toggle-label">Explorer Menu</span>
+        <button id="btnContextMenu" class="topbar-util-btn" type="button" aria-pressed="false" title="Toggle 'Edit with LightAF Editor' in Windows File Explorer right-click menu">
+          <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.8"/><path d="M6 2.5v11"/></svg>
+          <span>Explorer Menu</span>
         </button>
-        <button id="btnThemeToggle" class="toggle-btn" type="button" aria-pressed="false" title="Toggle Dark / Light Theme">
-          <span class="toggle-track"><span class="toggle-thumb"></span></span>
-          <span class="toggle-label" id="themeToggleLabel">🌙 Dark</span>
+        <button id="btnThemeToggle" class="topbar-util-btn topbar-icon-only" type="button" aria-pressed="false" title="Toggle Dark / Light Theme">
+          <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 0 0 11z" fill="currentColor" stroke="none"/></svg>
+          <span class="sr-only" id="themeToggleLabel">Dark</span>
         </button>
-        <button id="btnNewProject" class="btn btn-ghost" title="New empty timeline (keeps your Library)">New</button>
-        <button id="btnSaveProject" class="btn btn-ghost" title="Save project">Save</button>
-        <button id="btnProjectsModal" class="btn btn-ghost" title="Load saved projects">Projects</button>
-        <button id="btnExport" class="btn btn-primary">Export MP4</button>
+        <span class="topbar-sep" aria-hidden="true"></span>
+        <button id="btnNewProject" class="topbar-link-btn" type="button" title="New empty timeline (keeps your Library)">New</button>
+        <button id="btnSaveProject" class="topbar-link-btn" type="button" title="Save project">Save</button>
+        <button id="btnProjectsModal" class="topbar-link-btn" type="button" title="Load saved projects">Projects</button>
+        <button id="btnExport" class="btn btn-primary btn-export" type="button">
+          <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10V3m0 0L5.5 5.5M8 3l2.5 2.5"/><path d="M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2"/></svg>
+          <span>Export MP4</span>
+        </button>
       </div>
     </header>
 
@@ -75,12 +85,15 @@
             <span>Library</span>
             <span class="badge" id="libraryCount">0</span>
           </div>
-          <button id="btnAddLibrary" class="btn btn-accent btn-sm">+ Add Media</button>
+          <button id="btnAddLibrary" class="btn btn-accent btn-sm" type="button">+ Add Media</button>
           <input id="libraryFileInput" type="file" multiple accept="video/*,audio/*,image/*" hidden />
         </div>
 
         <div class="library-controls">
-          <input id="librarySearch" class="search-input" type="text" placeholder="Search memes, SFX, footage..." />
+          <div class="search-wrap">
+            <svg class="search-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+            <input id="librarySearch" class="search-input" type="text" placeholder="Search memes, SFX, footage..." />
+          </div>
           <div class="filter-pills" id="libraryFilters">
             <button class="pill active" data-filter="all">All</button>
             <button class="pill" data-filter="fav">★ Fav</button>
@@ -94,7 +107,7 @@
             <div class="lib-sel-actions">
               <button id="btnSelectAllLib" class="btn btn-ghost btn-xs" title="Select all visible items">All</button>
               <button id="btnClearLibSel" class="btn btn-ghost btn-xs" title="Clear selection">Clear</button>
-              <button id="btnDeleteSelectedLib" class="btn btn-ghost btn-xs btn-danger-text" title="Delete selected media from Library">🗑 Delete</button>
+              <button id="btnDeleteSelectedLib" class="btn btn-ghost btn-xs btn-danger-text" title="Delete selected media from Library">Delete</button>
             </div>
           </div>
         </div>
@@ -110,7 +123,7 @@
           <audio id="libPreviewAudio"></audio>
           <div class="lib-preview-info">
             <span id="libPreviewName" class="truncate">Preview</span>
-            <button id="btnStopLibPreview" class="btn btn-ghost btn-xs">Stop</button>
+            <button id="btnStopLibPreview" class="btn btn-ghost btn-xs" type="button">Stop</button>
           </div>
         </div>
       </aside>
@@ -118,7 +131,14 @@
       <!-- Center: Video Preview + Transport -->
       <section class="panel preview-panel">
         <div class="preview-stage" id="previewStage">
-          <canvas id="previewCanvas" width="1280" height="720"></canvas>
+          <div class="preview-frame-wrap">
+            <span class="vf-corner vf-tl" aria-hidden="true"></span>
+            <span class="vf-corner vf-tr" aria-hidden="true"></span>
+            <span class="vf-corner vf-bl" aria-hidden="true"></span>
+            <span class="vf-corner vf-br" aria-hidden="true"></span>
+            <div class="preview-hud-badge hidden" id="previewHudBadge">V1 · SELECTED</div>
+            <canvas id="previewCanvas" width="1280" height="720"></canvas>
+          </div>
           <div class="preview-empty-hint" id="previewEmptyHint">
             Drag clips from your Library onto the Timeline below
           </div>
@@ -126,18 +146,41 @@
 
         <div class="transport-bar">
           <div class="transport-left">
-            <button id="btnJumpStart" class="btn btn-icon" title="Jump to Start (Home)">⏮</button>
-            <button id="btnStepBack" class="btn btn-icon" title="Step Back 0.5s (Left Arrow)">◀</button>
-            <button id="btnPlayPause" class="btn btn-play" title="Play / Pause (Space)">▶</button>
-            <button id="btnStepFwd" class="btn btn-icon" title="Step Forward 0.5s (Right Arrow)">▶</button>
-            <span class="timecode" id="timecodeDisplay">00:00.0 / 00:00.0</span>
+            <button id="btnJumpStart" class="btn btn-icon" type="button" title="Jump to Start (Home)">
+              <svg class="ui-ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="3.5" width="1.8" height="9" rx="0.5"/><path d="M12.5 3.8v8.4a.5.5 0 0 1-.8.4L6.2 8.4a.5.5 0 0 1 0-.8l5.5-4.2a.5.5 0 0 1 .8.4Z"/></svg>
+            </button>
+            <button id="btnStepBack" class="btn btn-icon" type="button" title="Step Back 0.5s (Left Arrow)">
+              <svg class="ui-ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.5 4v8L3 8l5.5-4Zm5.5 0v8L8.5 8 14 4Z"/></svg>
+            </button>
+            <button id="btnPlayPause" class="btn btn-play" type="button" title="Play / Pause (Space)">
+              <svg class="ui-ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 3.2a.5.5 0 0 1 .76-.43l7.5 4.8a.5.5 0 0 1 0 .86l-7.5 4.8a.5.5 0 0 1-.76-.43V3.2Z"/></svg>
+            </button>
+            <button id="btnStepFwd" class="btn btn-icon" type="button" title="Step Forward 0.5s (Right Arrow)">
+              <svg class="ui-ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M7.5 4v8L13 8 7.5 4ZM2 4v8l5.5-4L2 4Z"/></svg>
+            </button>
+            <span class="timecode" id="timecodeDisplay"><span class="tc-cur">00:00.0</span><span class="tc-sep"> / </span><span class="tc-tot">00:00.0</span></span>
           </div>
           <div class="transport-right">
-            <button id="btnUndo" class="btn btn-ghost btn-sm" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
-            <button id="btnRedo" class="btn btn-ghost btn-sm" title="Redo (Ctrl+Y / Ctrl+Shift+Z)" disabled>↷ Redo</button>
-            <button id="btnSplit" class="btn btn-ghost btn-sm" title="Split selected clip at playhead (S)">✂ Split</button>
-            <button id="btnDuplicate" class="btn btn-ghost btn-sm" title="Duplicate selected clip (Ctrl+D)">⧉ Dup</button>
-            <button id="btnDeleteClip" class="btn btn-ghost btn-sm btn-danger-text" title="Delete selected clip (Del)">🗑 Delete</button>
+            <button id="btnUndo" class="btn btn-hw btn-sm" type="button" title="Undo (Ctrl+Z)" disabled>
+              <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5H10a3.5 3.5 0 1 1 0 7H7.5"/><path d="M6.5 4 4 6.5 6.5 9"/></svg>
+              <span>Undo</span>
+            </button>
+            <button id="btnRedo" class="btn btn-hw btn-sm" type="button" title="Redo (Ctrl+Y / Ctrl+Shift+Z)" disabled>
+              <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 6.5H6a3.5 3.5 0 1 0 0 7h2.5"/><path d="M9.5 4 12 6.5 9.5 9"/></svg>
+              <span>Redo</span>
+            </button>
+            <button id="btnSplit" class="btn btn-hw btn-sm" type="button" title="Split selected clip at playhead (S)">
+              <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4.5" cy="4.5" r="1.8"/><circle cx="4.5" cy="11.5" r="1.8"/><path d="M6 5.8 13 11.5M6 10.2 13 4.5"/></svg>
+              <span>Split</span>
+            </button>
+            <button id="btnDuplicate" class="btn btn-hw btn-sm" type="button" title="Duplicate selected clip (Ctrl+D)">
+              <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5V3.7a1.2 1.2 0 0 0-1.2-1.2H3.7a1.2 1.2 0 0 0-1.2 1.2v5.6a1.2 1.2 0 0 0 1.2 1.2h1.8"/></svg>
+              <span>Dup</span>
+            </button>
+            <button id="btnDeleteClip" class="btn btn-hw btn-sm btn-danger-text" type="button" title="Delete selected clip (Del)">
+              <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h10M6 4.5V3h4v1.5M5 4.5l.6 8.2a1 1 0 0 0 1 .8h2.8a1 1 0 0 0 1-.8L11 4.5"/></svg>
+              <span>Delete</span>
+            </button>
           </div>
         </div>
       </section>
@@ -146,6 +189,7 @@
       <aside class="panel inspector-panel">
         <div class="panel-header">
           <div class="panel-title">Clip Inspector</div>
+          <span id="inspTypeBadge" class="insp-type-badge hidden">VIDEO</span>
         </div>
         <div class="inspector-body" id="inspectorBody">
           <div class="inspector-empty" id="inspectorEmpty">
@@ -163,54 +207,66 @@
 
           <div class="inspector-form hidden" id="inspectorForm">
             <div class="insp-group">
-              <label class="insp-label">Clip</label>
-              <div class="insp-value" id="inspClipName">-</div>
+              <div class="insp-clip-box">
+                <svg class="ui-ico insp-clip-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M5 3v10M11 3v10M2 6.5h3M2 9.5h3M11 6.5h3M11 9.5h3"/></svg>
+                <span class="insp-value" id="inspClipName">-</span>
+              </div>
             </div>
-            <div class="insp-row">
-              <div class="insp-group">
+
+            <div class="insp-row insp-group">
+              <div>
                 <label class="insp-label">Start (s)</label>
                 <input id="inspStart" type="number" step="0.1" min="0" class="insp-input" />
               </div>
-              <div class="insp-group">
+              <div>
                 <label class="insp-label">Duration (s)</label>
                 <input id="inspDuration" type="number" step="0.1" min="0.1" class="insp-input" />
               </div>
             </div>
 
-            <div class="insp-row">
-              <div class="insp-group">
+            <div class="insp-row insp-group">
+              <div>
                 <label class="insp-label">Fade In (s)</label>
                 <input id="inspFadeIn" type="number" step="0.1" min="0" value="0" class="insp-input" />
               </div>
-              <div class="insp-group">
+              <div>
                 <label class="insp-label">Fade Out (s)</label>
                 <input id="inspFadeOut" type="number" step="0.1" min="0" value="0" class="insp-input" />
               </div>
             </div>
 
-            <div class="insp-group" id="inspSpeedSection">
+            <div class="insp-card" id="inspSpeedSection">
               <div class="insp-label-row">
-                <label class="insp-label">Speed: <span id="inspSpeedVal">1.0x</span></label>
-                <button id="btnResetSpeed" class="btn btn-ghost btn-xs">1x</button>
+                <label class="insp-label">Speed</label>
+                <div class="insp-card-right">
+                  <span class="insp-mono-val" id="inspSpeedVal">1.0x</span>
+                  <button id="btnResetSpeed" class="btn btn-ghost btn-xs" type="button">1x</button>
+                </div>
               </div>
               <input id="inspSpeed" type="range" min="-1" max="2" step="0.005" value="0" class="slider" />
             </div>
 
-            <div class="insp-group" id="inspAudioSection">
+            <div class="insp-card" id="inspAudioSection">
               <div class="insp-label-row">
-                <label class="insp-label">Volume: <span id="inspVolumeVal">100%</span></label>
-                <label class="checkbox-inline"><input type="checkbox" id="inspMuted" /> Mute</label>
+                <label class="insp-label">Volume</label>
+                <div class="insp-card-right">
+                  <span class="insp-mono-val" id="inspVolumeVal">100%</span>
+                  <label class="icon-check-btn" title="Mute Clip">
+                    <input type="checkbox" id="inspMuted" />
+                    <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.2h2.6L9.5 3v10L5.6 9.8H3a.8.8 0 0 1-.8-.8V7a.8.8 0 0 1 .8-.8Z"/><path d="M12 5.5a3.5 3.5 0 0 1 0 5"/></svg>
+                  </label>
+                </div>
               </div>
               <input id="inspVolume" type="range" min="0" max="200" value="100" class="slider" />
             </div>
 
-            <div id="inspTextSection" class="hidden">
+            <div id="inspTextSection" class="insp-card hidden">
               <div class="insp-group">
                 <label class="insp-label">Text Content</label>
                 <textarea id="inspTextContent" rows="2" class="insp-input insp-textarea" placeholder="Enter text..."></textarea>
               </div>
-              <div class="insp-row">
-                <div class="insp-group">
+              <div class="insp-row insp-group">
+                <div>
                   <label class="insp-label">Font</label>
                   <select id="inspFontFamily" class="insp-input">
                     <option value="Arial">Arial</option>
@@ -224,96 +280,122 @@
                     <option value="Trebuchet MS">Trebuchet MS</option>
                   </select>
                 </div>
-                <div class="insp-group">
-                  <label class="insp-label">Size: <span id="inspFontSizeVal">64px</span></label>
-                  <input id="inspFontSize" type="range" min="16" max="220" value="64" class="slider" />
-                </div>
-              </div>
-              <div class="insp-row">
-                <div class="insp-group">
+                <div>
                   <label class="insp-label">Style</label>
                   <div class="insp-style-toggles">
-                    <label class="checkbox-inline"><input type="checkbox" id="inspTextBold" checked /> Bold</label>
-                    <label class="checkbox-inline"><input type="checkbox" id="inspTextItalic" /> Italic</label>
+                    <label class="seg-toggle-btn" title="Bold"><input type="checkbox" id="inspTextBold" checked /><span>B</span></label>
+                    <label class="seg-toggle-btn" title="Italic"><input type="checkbox" id="inspTextItalic" /><span>I</span></label>
                   </div>
                 </div>
-                <div class="insp-group">
-                  <label class="insp-label">Text Color</label>
-                  <input id="inspTextColor" type="color" value="#ffffff" class="insp-color" />
+              </div>
+              <div class="insp-group">
+                <div class="insp-label-row">
+                  <label class="insp-label">Size</label>
+                  <span class="insp-mono-val" id="inspFontSizeVal">64px</span>
+                </div>
+                <input id="inspFontSize" type="range" min="16" max="220" value="64" class="slider" />
+              </div>
+              <div class="insp-row insp-group">
+                <div class="swatch-well">
+                  <span class="insp-label">Text</span>
+                  <input id="inspTextColor" type="color" value="#ffffff" class="insp-color-sm" />
+                </div>
+                <div class="swatch-well">
+                  <span class="insp-label">Outline</span>
+                  <input id="inspStrokeColor" type="color" value="#000000" class="insp-color-sm" />
                 </div>
               </div>
-              <div class="insp-row">
-                <div class="insp-group">
-                  <label class="insp-label">Outline Color</label>
-                  <input id="inspStrokeColor" type="color" value="#000000" class="insp-color" />
+              <div class="insp-group">
+                <div class="insp-label-row">
+                  <label class="insp-label">Outline Width</label>
+                  <span class="insp-mono-val" id="inspStrokeWidthVal">3px</span>
                 </div>
-                <div class="insp-group">
-                  <label class="insp-label">Outline: <span id="inspStrokeWidthVal">3px</span></label>
-                  <input id="inspStrokeWidth" type="range" min="0" max="16" value="3" class="slider" />
-                </div>
+                <input id="inspStrokeWidth" type="range" min="0" max="16" value="3" class="slider" />
               </div>
               <div class="insp-row">
-                <div class="insp-group">
-                  <label class="insp-label">Box Color</label>
-                  <input id="inspBgColor" type="color" value="#000000" class="insp-color" />
+                <div class="swatch-well">
+                  <span class="insp-label">Box Color</span>
+                  <input id="inspBgColor" type="color" value="#000000" class="insp-color-sm" />
                 </div>
-                <div class="insp-group">
-                  <label class="insp-label">Box Opacity: <span id="inspBgOpacityVal">0%</span></label>
+                <div>
+                  <div class="insp-label-row">
+                    <label class="insp-label">Box Opacity</label>
+                    <span class="insp-mono-val" id="inspBgOpacityVal">0%</span>
+                  </div>
                   <input id="inspBgOpacity" type="range" min="0" max="100" value="0" class="slider" />
                 </div>
               </div>
             </div>
 
-            <div id="inspTransformSection">
+            <div id="inspTransformSection" class="insp-card">
+              <div class="insp-label-row">
+                <label class="insp-label">Transform</label>
+                <button id="btnResetTransform" class="btn-link-accent" type="button">Reset</button>
+              </div>
               <div class="insp-group" id="inspScaleGroup">
                 <div class="insp-label-row">
-                  <label class="insp-label">Scale: <span id="inspScaleVal">100%</span></label>
-                  <button id="btnResetTransform" class="btn btn-ghost btn-xs">Reset</button>
+                  <span class="insp-sub-label">Scale</span>
+                  <span class="insp-mono-val" id="inspScaleVal">100%</span>
                 </div>
                 <input id="inspScale" type="range" min="10" max="500" value="100" class="slider" />
               </div>
               <div class="insp-group">
                 <div class="insp-label-row">
-                  <label class="insp-label">Position X: <span id="inspXVal">0%</span></label>
-                  <button id="btnResetPosition" class="btn btn-ghost btn-xs hidden">Center</button>
+                  <span class="insp-sub-label">Position X</span>
+                  <div class="insp-card-right">
+                    <span class="insp-mono-val" id="inspXVal">0%</span>
+                    <button id="btnResetPosition" class="btn btn-ghost btn-xs hidden" type="button">Center</button>
+                  </div>
                 </div>
                 <input id="inspX" type="range" min="-50" max="50" value="0" class="slider" />
               </div>
               <div class="insp-group">
-                <label class="insp-label">Position Y: <span id="inspYVal">0%</span></label>
+                <div class="insp-label-row">
+                  <span class="insp-sub-label">Position Y</span>
+                  <span class="insp-mono-val" id="inspYVal">0%</span>
+                </div>
                 <input id="inspY" type="range" min="-50" max="50" value="0" class="slider" />
               </div>
-              <div class="insp-group">
-                <label class="insp-label">Opacity: <span id="inspOpacityVal">100%</span></label>
+              <div>
+                <div class="insp-label-row">
+                  <span class="insp-sub-label">Opacity</span>
+                  <span class="insp-mono-val" id="inspOpacityVal">100%</span>
+                </div>
                 <input id="inspOpacity" type="range" min="0" max="100" value="100" class="slider" />
               </div>
             </div>
 
-            <div class="insp-group" id="inspMediaPropsGroup">
+            <div class="insp-card insp-card-well" id="inspMediaPropsGroup">
               <label class="insp-label">Media Properties</label>
               <div class="media-props-box" id="inspMediaProps"></div>
             </div>
           </div>
 
           <div class="inspector-form hidden" id="inspectorMulti">
-            <div class="insp-group">
+            <div class="insp-card">
               <label class="insp-label">Selection</label>
               <div class="insp-value" id="inspMultiCount">0 clips selected</div>
             </div>
-            <div class="insp-group">
+            <div class="insp-card">
               <div class="insp-label-row">
-                <label class="insp-label">Bulk Volume: <span id="inspMultiVolVal">100%</span></label>
-                <label class="checkbox-inline"><input type="checkbox" id="inspMultiMuted" /> Mute All</label>
+                <label class="insp-label">Bulk Volume</label>
+                <div class="insp-card-right">
+                  <span class="insp-mono-val" id="inspMultiVolVal">100%</span>
+                  <label class="checkbox-inline"><input type="checkbox" id="inspMultiMuted" /> Mute All</label>
+                </div>
               </div>
               <input id="inspMultiVolume" type="range" min="0" max="200" value="100" class="slider" />
             </div>
-            <div class="insp-group">
-              <label class="insp-label">Bulk Opacity: <span id="inspMultiOpacityVal">100%</span></label>
+            <div class="insp-card">
+              <div class="insp-label-row">
+                <label class="insp-label">Bulk Opacity</label>
+                <span class="insp-mono-val" id="inspMultiOpacityVal">100%</span>
+              </div>
               <input id="inspMultiOpacity" type="range" min="0" max="100" value="100" class="slider" />
             </div>
             <div class="insp-row">
-              <button id="btnMultiDup" class="btn btn-ghost btn-sm">⧉ Duplicate All</button>
-              <button id="btnMultiDelete" class="btn btn-ghost btn-sm btn-danger-text">🗑 Delete All</button>
+              <button id="btnMultiDup" class="btn btn-hw btn-sm" type="button">Duplicate All</button>
+              <button id="btnMultiDelete" class="btn btn-hw btn-sm btn-danger-text" type="button">Delete All</button>
             </div>
           </div>
         </div>
@@ -324,34 +406,47 @@
     <section class="timeline-section">
       <div class="timeline-toolbar">
         <div class="timeline-toolbar-left">
-          <span class="timeline-label">Timeline</span>
-          <label class="checkbox-inline" title="Snap clips to playhead and other clip edges">
-            <input type="checkbox" id="snapToggle" checked /> Snap
+          <label class="snap-toggle-btn" title="Snap clips to playhead and other clip edges">
+            <input type="checkbox" id="snapToggle" checked />
+            <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v5a4 4 0 0 0 8 0V3M4 5.5h2M10 5.5h2"/></svg>
+            <span>Snap</span>
           </label>
-          <span class="toolbar-sep"></span>
-          <button id="btnAddText" class="btn btn-accent btn-xs" title="Add a Text overlay at the playhead">+ Text</button>
-          <button id="btnAddVideoLayer" class="btn btn-ghost btn-xs" title="Add a new custom Video / Overlay layer">+ Video Layer</button>
-          <button id="btnAddAudioLayer" class="btn btn-ghost btn-xs" title="Add a new custom Audio layer">+ Audio Layer</button>
+          <button id="btnAddText" class="btn btn-hw btn-xs" type="button" title="Add a Text overlay at the playhead">
+            <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 4h9M8 4v8.5"/></svg>
+            <span>New Text</span>
+          </button>
+          <button id="btnAddVideoLayer" class="btn btn-hw btn-xs" type="button" title="Add a new custom Video / Overlay layer">
+            <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9" rx="1.2"/><path d="M6.5 6.2 10 8l-3.5 1.8V6.2Z"/></svg>
+            <span>New Video Layer</span>
+          </button>
+          <button id="btnAddAudioLayer" class="btn btn-hw btn-xs" type="button" title="Add a new custom Audio layer">
+            <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.2h2.4L9 3.2v9.6L5.4 9.8H3V6.2Z"/><path d="M11.5 5.5a3.5 3.5 0 0 1 0 5"/></svg>
+            <span>New Audio Layer</span>
+          </button>
           <div id="trackSelectionBar" class="track-sel-bar hidden">
             <span id="trackSelCount" class="track-sel-count">0 tracks</span>
-            <button id="btnSelectTrackClips" class="btn btn-ghost btn-xs" title="Select all clips on selected tracks">Select Clips</button>
-            <button id="btnRenameSelectedTrack" class="btn btn-ghost btn-xs" title="Rename selected track">Rename</button>
-            <input id="trackSelColor" type="color" class="track-color-input" value="#8b5cf6" title="Recolor selected track(s)" />
-            <button id="btnMuteSelectedTracks" class="btn btn-ghost btn-xs" title="Toggle Mute/Visibility on selected tracks">Mute/Hide</button>
-            <button id="btnDeleteSelectedTracks" class="btn btn-ghost btn-xs btn-danger-text" title="Delete selected tracks">Delete</button>
+            <button id="btnSelectTrackClips" class="btn btn-ghost btn-xs" type="button" title="Select all clips on selected tracks">Select Clips</button>
+            <button id="btnRenameSelectedTrack" class="btn btn-ghost btn-xs" type="button" title="Rename selected track">Rename</button>
+            <input id="trackSelColor" type="color" class="track-color-input" value="#E59934" title="Recolor selected track(s)" />
+            <button id="btnMuteSelectedTracks" class="btn btn-ghost btn-xs" type="button" title="Toggle Mute/Visibility on selected tracks">Mute/Hide</button>
+            <button id="btnDeleteSelectedTracks" class="btn btn-ghost btn-xs btn-danger-text" type="button" title="Delete selected tracks">Delete</button>
           </div>
         </div>
         <div class="timeline-toolbar-right">
-          <span class="zoom-label">Zoom</span>
-          <button id="btnZoomOut" class="btn btn-ghost btn-xs">−</button>
+          <button id="btnZoomOut" class="zoom-icon-btn" type="button" title="Zoom Out">
+            <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M10.5 10.5 13.5 13.5"/></svg>
+          </button>
           <input id="zoomSlider" type="range" min="15" max="160" value="50" class="slider slider-sm" />
-          <button id="btnZoomIn" class="btn btn-ghost btn-xs">+</button>
+          <button id="btnZoomIn" class="zoom-icon-btn" type="button" title="Zoom In">
+            <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M7 5v4M5 7h4M10.5 10.5 13.5 13.5"/></svg>
+          </button>
         </div>
       </div>
 
       <div class="timeline-container" id="timelineContainer">
         <div class="timeline-headers" id="timelineHeaders">
-          <div class="ruler-corner">Time</div>
+          <div class="ruler-corner">TRACKS</div>
+          <div id="timelineHeadersResizer" class="timeline-headers-resizer" title="Drag to resize track header width"></div>
         </div>
 
         <div class="timeline-scroll" id="timelineScroll">
@@ -367,36 +462,46 @@
         </div>
       </div>
     </section>
+
+    <footer class="studio-statusbar">
+      <span>LIGHTAF STUDIO // HARDWARE-TACTILE NLE</span>
+      <span>READY &middot; <span id="statusFps">60 FPS</span></span>
+    </footer>
   </div>
 
   <!-- Export Modal -->
   <div class="modal-backdrop hidden" id="exportModal">
     <div class="modal">
       <div class="modal-header">
-        <h3 id="exportModalTitle">Export Settings</h3>
-        <button class="btn btn-ghost btn-xs" id="btnCloseExport">✕</button>
+        <div class="modal-title-wrap">
+          <span class="modal-dot" aria-hidden="true"></span>
+          <h3 id="exportModalTitle">Export Settings</h3>
+        </div>
+        <button class="btn btn-icon-sm" id="btnCloseExport" type="button">✕</button>
       </div>
       <div class="modal-body">
         <div id="exportConfigView">
-          <div class="insp-group">
-            <label class="insp-label" for="exportFpsSelect">Frame Rate</label>
-            <select id="exportFpsSelect" class="insp-input">
-              <option value="auto" id="exportFpsAutoOpt">Auto (Match Source)</option>
-              <option value="60">60 fps</option>
-              <option value="30">30 fps</option>
-              <option value="24">24 fps</option>
-            </select>
-          </div>
-          <div class="insp-group">
-            <label class="insp-label" for="exportUpscaleSelect">Output Upscale</label>
-            <select id="exportUpscaleSelect" class="insp-input">
-              <option value="off">Off (Canvas Resolution)</option>
-              <option value="1.5x">1.5x Upscale</option>
-              <option value="2x">2x Upscale</option>
-              <option value="1080p">1080p (Full HD)</option>
-              <option value="1440p">2K (1440p QHD)</option>
-              <option value="2160p">4K (2160p UHD)</option>
-            </select>
+          <div class="insp-row insp-group">
+            <div>
+              <label class="insp-label" for="exportFpsSelect">Frame Rate</label>
+              <select id="exportFpsSelect" class="insp-input">
+                <option value="auto" id="exportFpsAutoOpt">Auto (Match Source)</option>
+                <option value="60">60 fps</option>
+                <option value="30">30 fps</option>
+                <option value="24">24 fps</option>
+              </select>
+            </div>
+            <div>
+              <label class="insp-label" for="exportUpscaleSelect">Output Upscale</label>
+              <select id="exportUpscaleSelect" class="insp-input">
+                <option value="off">Off (Canvas Resolution)</option>
+                <option value="1.5x">1.5x Upscale</option>
+                <option value="2x">2x Upscale</option>
+                <option value="1080p">1080p (Full HD)</option>
+                <option value="1440p">2K (1440p QHD)</option>
+                <option value="2160p">4K (2160p UHD)</option>
+              </select>
+            </div>
           </div>
           <div class="insp-group" id="exportSharpenGroup">
             <label class="insp-label" for="exportSharpenSelect">Upscale Quality</label>
@@ -407,10 +512,6 @@
             </select>
           </div>
           <div class="export-summary-box" id="exportSummaryBox"></div>
-          <div class="modal-footer">
-            <button id="btnCancelExportConfig" class="btn btn-ghost" type="button">Cancel</button>
-            <button id="btnStartExport" class="btn btn-primary" type="button">Start Export</button>
-          </div>
         </div>
 
         <div id="exportProgressView" class="hidden">
@@ -420,14 +521,21 @@
           </div>
           <div class="export-actions hidden" id="exportDoneActions">
             <a id="btnDownloadExport" class="btn btn-primary" download>Download MP4</a>
-            <button id="btnOpenExportsFolder" class="btn btn-ghost" type="button">Open Exports Folder</button>
-            <button id="btnExportAgain" class="btn btn-ghost" type="button">Export Again</button>
+            <button id="btnOpenExportsFolder" class="btn btn-hw" type="button">Open Exports Folder</button>
+            <button id="btnExportAgain" class="btn btn-hw" type="button">Export Again</button>
           </div>
           <div class="export-actions hidden" id="exportErrorActions">
             <button id="btnExportReportIssue" class="btn btn-primary" type="button">Report Issue</button>
             <button id="btnExportTryAgain" class="btn btn-ghost" type="button">Try Again</button>
           </div>
         </div>
+      </div>
+      <div class="modal-footer modal-footer-bar" id="exportFooterBar">
+        <button id="btnCancelExportConfig" class="btn btn-ghost" type="button">Cancel</button>
+        <button id="btnStartExport" class="btn btn-primary" type="button">
+          <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10V3m0 0L5.5 5.5M8 3l2.5 2.5"/><path d="M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2"/></svg>
+          <span>Start Export</span>
+        </button>
       </div>
     </div>
   </div>
@@ -436,8 +544,11 @@
   <div class="modal-backdrop hidden" id="projectsModal">
     <div class="modal">
       <div class="modal-header">
-        <h3>Saved Projects</h3>
-        <button class="btn btn-ghost btn-xs" id="btnCloseProjects">✕</button>
+        <div class="modal-title-wrap">
+          <svg class="ui-ico modal-ico-accent" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3H6l1.5 1.5h5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5v-7Z"/></svg>
+          <h3>Saved Projects</h3>
+        </div>
+        <button class="btn btn-icon-sm" id="btnCloseProjects" type="button">✕</button>
       </div>
       <div class="modal-body">
         <div id="projectsList" class="projects-list"></div>
@@ -449,8 +560,11 @@
   <div class="modal-backdrop hidden" id="libEditModal">
     <div class="modal modal-sm">
       <div class="modal-header">
-        <h3>Edit Library Item</h3>
-        <button class="btn btn-ghost btn-xs" id="btnCloseLibEdit">✕</button>
+        <div class="modal-title-wrap">
+          <svg class="ui-ico modal-ico-accent" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 2.5a1.8 1.8 0 0 1 2.5 2.5L5.5 13.5 2 14l.5-3.5 9-8Z"/></svg>
+          <h3>Edit Library Item</h3>
+        </div>
+        <button class="btn btn-icon-sm" id="btnCloseLibEdit" type="button">✕</button>
       </div>
       <div class="modal-body">
         <div class="insp-group">
@@ -470,10 +584,10 @@
           <label class="insp-label">Media Properties</label>
           <div class="media-props-box" id="libEditProps"></div>
         </div>
-        <div class="modal-footer">
-          <button id="btnLibEditDelete" class="btn btn-ghost btn-danger-text">Delete from Library</button>
-          <button id="btnLibEditSave" class="btn btn-primary">Save</button>
-        </div>
+      </div>
+      <div class="modal-footer modal-footer-bar">
+        <button id="btnLibEditDelete" class="btn btn-ghost btn-danger-text" type="button">Delete from Library</button>
+        <button id="btnLibEditSave" class="btn btn-primary" type="button">Save</button>
       </div>
     </div>
   </div>
@@ -482,8 +596,11 @@
   <div class="modal-backdrop hidden" id="updateModal">
     <div class="modal">
       <div class="modal-header">
-        <h3 id="updateModalTitle">Update Available</h3>
-        <button class="btn btn-ghost btn-xs" id="btnCloseUpdate">✕</button>
+        <div class="modal-title-wrap">
+          <svg class="ui-ico modal-ico-accent" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2"/><path d="M8 5v5m0 0-2-2m2 2 2-2"/></svg>
+          <h3 id="updateModalTitle">Update Available</h3>
+        </div>
+        <button class="btn btn-icon-sm" id="btnCloseUpdate" type="button">✕</button>
       </div>
       <div class="modal-body">
         <div id="updateInfoView">
@@ -498,7 +615,7 @@
           <div class="update-warn-banner hidden" id="updateGitNotice">
             Running from a developer Git checkout — in-place overwrite is disabled to protect your repository. Pull the latest changes or download the portable release from GitHub.
           </div>
-          <div class="modal-footer" id="updateFooterActions">
+          <div class="modal-footer modal-footer-bar" id="updateFooterActions">
             <button id="btnUpdateLater" class="btn btn-ghost" type="button">Later</button>
             <div class="update-footer-right">
               <a id="btnUpdateGithubLink" class="btn btn-primary hidden" target="_blank" rel="noopener noreferrer">Download from GitHub</a>
@@ -526,8 +643,11 @@
   <div class="modal-backdrop hidden" id="reportModal">
     <div class="modal modal-lg">
       <div class="modal-header">
-        <h3>Report Issue &amp; Diagnostics</h3>
-        <button class="btn btn-ghost btn-xs" id="btnCloseReport" type="button">✕</button>
+        <div class="modal-title-wrap">
+          <svg class="ui-ico modal-ico-accent" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.5M8 10.8v.4"/></svg>
+          <h3>Report Issue &amp; Diagnostics</h3>
+        </div>
+        <button class="btn btn-icon-sm" id="btnCloseReport" type="button">✕</button>
       </div>
       <div class="modal-body">
         <div class="insp-group">
@@ -551,14 +671,26 @@
         <div class="report-hint">
           Tip: Clicking <strong>Download Log &amp; Open GitHub Issue</strong> saves a <code>.log</code> file and opens a pre-filled GitHub issue—just drag and drop the <code>.log</code> file into the issue description.
         </div>
-        <div class="modal-footer report-footer">
-          <div class="report-footer-left">
-            <button id="btnReportOpenLogs" class="btn btn-ghost btn-sm" type="button">Open Logs Folder</button>
-            <button id="btnReportCopy" class="btn btn-ghost btn-sm" type="button">Copy Report</button>
-            <button id="btnReportDownload" class="btn btn-ghost btn-sm" type="button">Download Log</button>
-          </div>
-          <button id="btnReportOpenGithub" class="btn btn-primary btn-sm" type="button">Download Log &amp; Open GitHub Issue</button>
+      </div>
+      <div class="modal-footer modal-footer-bar report-footer">
+        <div class="report-footer-left">
+          <button id="btnReportOpenLogs" class="btn btn-hw btn-sm" type="button">
+            <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3H6l1.5 1.5h5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5v-7Z"/></svg>
+            <span>Open Logs Folder</span>
+          </button>
+          <button id="btnReportCopy" class="btn btn-hw btn-sm" type="button">
+            <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5V3.7a1.2 1.2 0 0 0-1.2-1.2H3.7a1.2 1.2 0 0 0-1.2 1.2v5.6a1.2 1.2 0 0 0 1.2 1.2h1.8"/></svg>
+            <span>Copy Report</span>
+          </button>
+          <button id="btnReportDownload" class="btn btn-hw btn-sm" type="button">
+            <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7m0 0-2.5-2.5M8 9.5l2.5-2.5M2.5 11.5v1.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1.5"/></svg>
+            <span>Download Log</span>
+          </button>
         </div>
+        <button id="btnReportOpenGithub" class="btn btn-primary btn-sm" type="button">
+          <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9v3.5a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1H7"/></svg>
+          <span>Download Log &amp; Open GitHub Issue</span>
+        </button>
       </div>
     </div>
   </div>

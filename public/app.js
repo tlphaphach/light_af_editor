@@ -2,22 +2,39 @@
   'use strict';
 
   const DEFAULT_TRACKS = [
-    { id: 'V2', name: 'Overlay / Meme', type: 'visual', muted: false, color: '#8b5cf6' },
-    { id: 'V1', name: 'Main Video', type: 'visual', muted: false, color: '#3b82f6' },
-    { id: 'A1', name: 'SFX / Sound', type: 'audio', muted: false, color: '#f59e0b' },
-    { id: 'A2', name: 'Music / Audio', type: 'audio', muted: false, color: '#0d9488' },
+    { id: 'V2', name: 'Overlay / Meme', type: 'visual', muted: false, color: '#E59934' },
+    { id: 'V1', name: 'Main Video', type: 'visual', muted: false, color: '#3B82F6' },
+    { id: 'A1', name: 'SFX / Sound', type: 'audio', muted: false, color: '#18B287' },
+    { id: 'A2', name: 'Music / Audio', type: 'audio', muted: false, color: '#0D9488' },
   ];
 
   function getTrackDefaultColor(track) {
-    if (track.id === 'V2') return '#8b5cf6';
-    if (track.id === 'V1') return '#3b82f6';
-    if (track.id === 'A1') return '#f59e0b';
-    if (track.id === 'A2') return '#0d9488';
-    return track.type === 'audio' ? '#0d9488' : '#8b5cf6';
+    if (track.id === 'V2') return '#E59934';
+    if (track.id === 'V1') return '#3B82F6';
+    if (track.id === 'A1') return '#18B287';
+    if (track.id === 'A2') return '#0D9488';
+    return track.type === 'audio' ? '#0D9488' : '#E59934';
   }
 
   function cloneDefaultTracks() {
     return DEFAULT_TRACKS.map((t) => ({ ...t }));
+  }
+
+  const ICO_PLAY = '<svg class="ui-ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 3.2a.5.5 0 0 1 .76-.43l7.5 4.8a.5.5 0 0 1 0 .86l-7.5 4.8a.5.5 0 0 1-.76-.43V3.2Z"/></svg>';
+  const ICO_PAUSE = '<svg class="ui-ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="4" y="3.2" width="2.8" height="9.6" rx="0.6"/><rect x="9.2" y="3.2" width="2.8" height="9.6" rx="0.6"/></svg>';
+  const ICO_WAVEFORM = '<svg class="lib-waveform-svg" viewBox="0 0 72 32" fill="currentColor" aria-hidden="true"><rect x="2" y="13" width="3" height="6" rx="1.5"/><rect x="8" y="9" width="3" height="14" rx="1.5"/><rect x="14" y="5" width="3" height="22" rx="1.5"/><rect x="20" y="11" width="3" height="10" rx="1.5"/><rect x="26" y="3" width="3" height="26" rx="1.5"/><rect x="32" y="7" width="3" height="18" rx="1.5"/><rect x="38" y="2" width="3" height="28" rx="1.5"/><rect x="44" y="8" width="3" height="16" rx="1.5"/><rect x="50" y="4" width="3" height="24" rx="1.5"/><rect x="56" y="10" width="3" height="12" rx="1.5"/><rect x="62" y="6" width="3" height="20" rx="1.5"/><rect x="68" y="12" width="3" height="8" rx="1.5"/></svg>';
+
+  function syncSliderFill(el) {
+    if (!el || el.type !== 'range') return;
+    const min = parseFloat(el.min || '0');
+    const max = parseFloat(el.max || '100');
+    const val = parseFloat(el.value || '0');
+    const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
+    el.style.setProperty('--fill', `${pct.toFixed(1)}%`);
+  }
+
+  function syncAllSliders() {
+    document.querySelectorAll('input[type="range"].slider').forEach(syncSliderFill);
   }
 
   // --- State ---
@@ -506,7 +523,7 @@
 
       const thumbHtml = item.thumb
         ? `<img src="/thumbs/${item.thumb}" alt="${escapeHtml(item.name)}" loading="lazy" />`
-        : `<div class="lib-audio-icon">${item.mediaType === 'audio' ? '🔊' : '🎬'}</div>`;
+        : `<div class="lib-audio-icon">${item.mediaType === 'audio' ? ICO_WAVEFORM : '<svg class="ui-ico-lg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6.5 6 10 8l-3.5 2V6Z" fill="currentColor" stroke="none"/></svg>'}</div>`;
 
       card.innerHTML = `
         <div class="lib-thumb">
@@ -515,14 +532,20 @@
           <span class="lib-cat-tag">${escapeHtml(item.category)}</span>
           <button class="lib-fav-btn ${item.favorite ? 'active' : ''}" title="Favorite">★</button>
           <span class="lib-dur">${formatTime(item.duration)}</span>
+          <div class="lib-hover-actions">
+            <button data-act="preview" title="Quick Preview">
+              <svg class="ui-ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.5v9l7-4.5-7-4.5Z"/></svg>
+            </button>
+            <button data-act="add" title="Add to Timeline at Playhead">
+              <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>
+            </button>
+            <button data-act="edit" title="Rename / Category / Delete">
+              <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.2 2.8a1.6 1.6 0 0 1 2.3 2.3L5.6 13 2.5 13.5 3 10.4l8.2-7.6Z"/></svg>
+            </button>
+          </div>
         </div>
         <div class="lib-meta">
           <div class="lib-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</div>
-          <div class="lib-actions">
-            <button data-act="preview" title="Quick Preview">▶</button>
-            <button data-act="add" title="Add to Timeline at Playhead">+ Add</button>
-            <button data-act="edit" title="Rename / Category / Delete">⋯</button>
-          </div>
         </div>
       `;
 
@@ -717,6 +740,35 @@
     return state.project.tracks.find((t) => t.id === trackId) || null;
   }
 
+  const TRACK_COLOR_PALETTE = [
+    '#3B82F6', '#E59934', '#18B287', '#EC5B70', '#8B5CF6', '#06B6D4', '#F97316',
+    '#84CC16', '#EC4899', '#14B8A6', '#6366F1', '#EAB308', '#D946EF', '#10B981',
+  ];
+
+  function pickUniqueTrackColor() {
+    const used = new Set(
+      (state.project.tracks || []).map((t) => String(t.color || getTrackDefaultColor(t)).toUpperCase())
+    );
+    const available = TRACK_COLOR_PALETTE.filter((c) => !used.has(c.toUpperCase()));
+    if (available.length > 0) {
+      return available[Math.floor(Math.random() * available.length)];
+    }
+    for (let i = 0; i < 30; i++) {
+      const h = Math.floor(Math.random() * 360);
+      const s = 68 + Math.floor(Math.random() * 20);
+      const l = 50 + Math.floor(Math.random() * 12);
+      const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
+      const f = (n) => {
+        const k = (n + h / 30) % 12;
+        const col = l / 100 - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+        return Math.round(255 * col).toString(16).padStart(2, '0');
+      };
+      const hex = `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
+      if (!used.has(hex)) return hex;
+    }
+    return TRACK_COLOR_PALETTE[Math.floor(Math.random() * TRACK_COLOR_PALETTE.length)];
+  }
+
   function addCustomLayer(type) {
     const prefix = type === 'audio' ? 'A' : 'V';
     let maxNum = 0;
@@ -728,7 +780,7 @@
     }
     const id = `${prefix}${maxNum + 1}`;
     const name = type === 'audio' ? `Audio ${maxNum + 1}` : `Layer ${maxNum + 1}`;
-    const color = type === 'audio' ? '#0d9488' : '#8b5cf6';
+    const color = pickUniqueTrackColor();
     const trackObj = { id, name, type, muted: false, color };
 
     pushHistory();
@@ -953,7 +1005,7 @@
         const sel = previewClipBounds.find((b) => b.clip.id === state.selectedClipId && b.clip.clipType === 'text');
         if (sel) {
           ctx.save();
-          ctx.strokeStyle = '#818cf8';
+          ctx.strokeStyle = '#FF4D2D';
           ctx.lineWidth = Math.max(2, w / 400);
           ctx.setLineDash([8, 6]);
           ctx.strokeRect(sel.x - 6, sel.y - 6, sel.w + 12, sel.h + 12);
@@ -962,7 +1014,7 @@
       }
 
       const total = getProjectDuration();
-      timecodeDisplay.textContent = `${formatTime(t)} / ${formatTime(total)}`;
+      timecodeDisplay.innerHTML = `<span class="tc-cur">${formatTime(t)}</span><span class="tc-sep"> / </span><span class="tc-tot">${formatTime(total)}</span>`;
     } catch (err) {
       const now = Date.now();
       if (now - clientErrState.lastRenderErrAt > 5000) {
@@ -1201,7 +1253,7 @@
     if (state.playhead >= total) state.playhead = 0;
 
     state.isPlaying = true;
-    $('btnPlayPause').textContent = '⏸';
+    $('btnPlayPause').innerHTML = ICO_PAUSE;
     lastFrameTime = performance.now();
     syncMediaToPlayhead(true);
 
@@ -1227,7 +1279,7 @@
 
   function pausePlayback() {
     state.isPlaying = false;
-    $('btnPlayPause').textContent = '▶';
+    $('btnPlayPause').innerHTML = ICO_PLAY;
     if (rafId) cancelAnimationFrame(rafId);
     syncMediaToPlayhead(false);
     drawPreviewFrame();
@@ -1337,29 +1389,24 @@
       hdr.className = `track-header ${isSelected ? 'selected' : ''} ${track.muted ? 'track-muted' : ''}`;
       hdr.dataset.track = track.id;
 
-      const badgeClass =
-        track.id === 'V2'
-          ? 'track-v2'
-          : track.id === 'V1'
-            ? 'track-v1'
-            : track.id === 'A1'
-              ? 'track-a1'
-              : track.id === 'A2'
-                ? 'track-a2'
-                : track.type === 'visual'
-                  ? 'track-visual'
-                  : 'track-audio';
-
       const canDelete = (track.type === 'visual' && visualCount > 1) || (track.type === 'audio' && audioCount > 1);
-      const muteIcon = track.type === 'visual' ? (track.muted ? '🚫' : '👁') : track.muted ? '🔇' : '🔊';
+      const muteIcon = track.type === 'visual'
+        ? (track.muted
+          ? '<svg class="ui-ico-xs" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 2l12 12M6.5 6.5a2 2 0 0 0 2.8 2.8M2 8s2.4-4 6-4c1 0 2 .3 2.8.8M14 8s-.9 1.6-2.4 2.7"/></svg>'
+          : '<svg class="ui-ico-xs" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 8s2.4-4 6-4 6 4 6 4-2.4 4-6 4-6-4-6-4Z"/><circle cx="8" cy="8" r="1.8"/></svg>')
+        : (track.muted
+          ? '<svg class="ui-ico-xs" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 6.2h2.4L9 3.2v9.6L5.4 9.8H3V6.2ZM11.5 6l3 4m0-4-3 4"/></svg>'
+          : '<svg class="ui-ico-xs" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 6.2h2.4L9 3.2v9.6L5.4 9.8H3V6.2Z"/><path d="M11.5 5.5a3.5 3.5 0 0 1 0 5"/></svg>');
       const trackColor = track.color || getTrackDefaultColor(track);
 
-      hdr.style.borderLeft = `3px solid ${trackColor}`;
       hdr.innerHTML = `
-        <span class="track-badge ${badgeClass}" style="background:${escapeHtml(trackColor)}">${escapeHtml(track.id)}</span>
+        <span class="track-pill" style="background:${escapeHtml(trackColor)}"></span>
+        <span class="track-id-prefix">${escapeHtml(track.id)}</span>
         <span class="track-name" title="${escapeHtml(track.name)} (Double-click to rename)">${escapeHtml(track.name)}</span>
         <div class="track-hdr-actions">
-          <button class="track-hdr-btn" data-act="rename" title="Rename Layer">✎</button>
+          <button class="track-hdr-btn" data-act="rename" title="Rename Layer">
+            <svg class="ui-ico-xs" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.2 2.8a1.6 1.6 0 0 1 2.3 2.3L5.6 13 2.5 13.5 3 10.4l8.2-7.6Z"/></svg>
+          </button>
           <input type="color" class="track-color-input" data-act="color" value="${escapeHtml(trackColor)}" title="Recolor Layer" />
           <button class="track-hdr-btn ${track.muted ? 'active' : ''}" data-act="mute" title="${track.type === 'visual' ? 'Hide/Show Layer' : 'Mute/Unmute Track'}">${muteIcon}</button>
           ${canDelete ? '<button class="track-hdr-btn" data-act="del" title="Delete Layer">✕</button>' : ''}
@@ -1411,10 +1458,10 @@
       colorInput.addEventListener('input', (e) => {
         if (!beforeColorSnap) beforeColorSnap = createSnapshot();
         track.color = e.target.value;
-        hdr.style.borderLeft = `3px solid ${track.color}`;
-        hdr.querySelector('.track-badge').style.background = track.color;
+        const pill = hdr.querySelector('.track-pill');
+        if (pill) pill.style.background = track.color;
         const laneEl = lanesContainer.querySelector(`.track-lane[data-track="${track.id}"]`);
-        if (laneEl) laneEl.style.boxShadow = `inset 3px 0 0 ${track.color}`;
+        if (laneEl) laneEl.style.boxShadow = `inset 5px 0 0 ${track.color}`;
       });
       colorInput.addEventListener('change', (e) => {
         track.color = e.target.value;
@@ -1445,7 +1492,7 @@
       lane.className = 'track-lane';
       lane.dataset.track = track.id;
       lane.dataset.accept = track.type;
-      lane.style.boxShadow = `inset 3px 0 0 ${trackColor}`;
+      lane.style.boxShadow = `inset 5px 0 0 ${trackColor}`;
       lanesContainer.appendChild(lane);
     }
 
@@ -1466,14 +1513,17 @@
 
       const isSelected = state.selectedClipIds.includes(clip.id);
       el.className = `tl-clip ${typeClass} ${isSelected ? 'selected' : ''}`;
+      const clipWidth = Math.max(18, clip.duration * state.pxPerSec);
       el.style.left = `${clip.start * state.pxPerSec}px`;
-      el.style.width = `${Math.max(18, clip.duration * state.pxPerSec)}px`;
+      el.style.width = `${clipWidth}px`;
       el.dataset.clipId = clip.id;
 
       const labelText = isText ? `T: ${(clip.text || 'Text').replace(/\n/g, ' ')}` : item.name;
+      const repeatCount = Math.max(1, Math.min(20, Math.floor(clipWidth / 280)));
+      const labelsHtml = Array.from({ length: repeatCount }, () => `<span class="tl-clip-label">${escapeHtml(labelText)}</span>`).join('');
       el.innerHTML = `
         <div class="trim-handle trim-left" data-trim="left"></div>
-        <span class="tl-clip-label">${escapeHtml(labelText)}</span>
+        ${labelsHtml}
         <div class="trim-handle trim-right" data-trim="right"></div>
       `;
 
@@ -1780,12 +1830,23 @@
     const empty = $('inspectorEmpty');
     const form = $('inspectorForm');
     const multi = $('inspectorMulti');
+    const typeBadge = $('inspTypeBadge');
+    const hudBadge = $('previewHudBadge');
 
     if (state.selectedClipIds.length > 1) {
       empty.classList.add('hidden');
       form.classList.add('hidden');
       multi.classList.remove('hidden');
       $('inspMultiCount').textContent = `${state.selectedClipIds.length} clips selected`;
+      if (typeBadge) {
+        typeBadge.textContent = 'MULTI';
+        typeBadge.className = 'insp-type-badge is-multi';
+      }
+      if (hudBadge) {
+        hudBadge.textContent = `${state.selectedClipIds.length} CLIPS · SELECTED`;
+        hudBadge.classList.remove('hidden');
+      }
+      syncAllSliders();
       return;
     }
 
@@ -1794,6 +1855,8 @@
     if (!clip) {
       empty.classList.remove('hidden');
       form.classList.add('hidden');
+      if (typeBadge) typeBadge.className = 'insp-type-badge hidden';
+      if (hudBadge) hudBadge.classList.add('hidden');
       return;
     }
 
@@ -1818,6 +1881,27 @@
     const trackObj = getTrackObj(clip.track);
     const isVisual = isText || (trackObj ? trackObj.type === 'visual' : clip.track.startsWith('V'));
     const isImage = !isText && item && item.mediaType === 'image';
+    const isAudio = !isText && item && item.mediaType === 'audio';
+
+    if (typeBadge) {
+      if (isText) {
+        typeBadge.textContent = 'TEXT OVERLAY';
+        typeBadge.className = 'insp-type-badge is-text';
+      } else if (isAudio) {
+        typeBadge.textContent = 'AUDIO';
+        typeBadge.className = 'insp-type-badge is-audio';
+      } else if (isImage) {
+        typeBadge.textContent = 'IMAGE';
+        typeBadge.className = 'insp-type-badge is-image';
+      } else {
+        typeBadge.textContent = 'VIDEO';
+        typeBadge.className = 'insp-type-badge is-video';
+      }
+    }
+    if (hudBadge) {
+      hudBadge.textContent = `${clip.track} · SELECTED`;
+      hudBadge.classList.remove('hidden');
+    }
 
     $('inspTextSection').classList.toggle('hidden', !isText);
     $('inspTransformSection').classList.toggle('hidden', !isVisual);
@@ -1864,6 +1948,7 @@
     if (!isText) {
       renderMediaProps($('inspMediaProps'), item);
     }
+    syncAllSliders();
   }
 
   function bindInspectorInputs() {
@@ -2244,13 +2329,13 @@
         const row = document.createElement('div');
         row.className = 'project-row';
         row.innerHTML = `
-          <div>
-            <div style="font-weight:600">${escapeHtml(p.name)}</div>
-            <div style="font-size:11px;color:var(--muted)">${p.clipCount} clips</div>
+          <div class="project-row-info">
+            <div class="project-row-title"><span class="project-dot" aria-hidden="true"></span>${escapeHtml(p.name)}</div>
+            <div class="project-row-meta">${p.clipCount} clips</div>
           </div>
-          <div style="display:flex;gap:6px">
-            <button class="btn btn-primary btn-xs" data-load="${p.id}">Load</button>
-            <button class="btn btn-ghost btn-xs btn-danger-text" data-del="${p.id}">✕</button>
+          <div class="project-row-actions">
+            <button class="btn btn-hw btn-xs" data-load="${p.id}">Load</button>
+            <button class="btn-link-muted" data-del="${p.id}">Delete</button>
           </div>
         `;
         row.querySelector('[data-load]').addEventListener('click', async () => {
@@ -2385,6 +2470,10 @@
     }
 
     summaryBox.innerHTML = `
+      <div class="export-summary-hdr">
+        <span class="export-summary-title">EXPORT SUMMARY</span>
+        <span class="ready-badge">READY</span>
+      </div>
       <div class="prop-row"><span class="prop-key">Output Resolution</span><span class="prop-val">${escapeHtml(resText)}</span></div>
       <div class="prop-row"><span class="prop-key">Output Frame Rate</span><span class="prop-val">${escapeHtml(fpsNote)}</span></div>
       ${noteHtml}
@@ -2500,6 +2589,38 @@
     });
 
     $('btnStopLibPreview').addEventListener('click', stopLibraryPreview);
+    $('libPreviewAudio').addEventListener('ended', stopLibraryPreview);
+    $('libPreviewVideo').addEventListener('ended', stopLibraryPreview);
+
+    const savedHeaderW = parseInt(localStorage.getItem('lightaf_track_header_w') || '', 10);
+    if (Number.isFinite(savedHeaderW) && savedHeaderW >= 140 && savedHeaderW <= 380) {
+      timelineContainer.style.setProperty('--track-header-w', `${savedHeaderW}px`);
+    }
+    const headerResizer = $('timelineHeadersResizer');
+    if (headerResizer) {
+      headerResizer.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        const startX = e.clientX;
+        const startW = timelineHeaders.offsetWidth || 196;
+        headerResizer.classList.add('dragging');
+        document.body.style.cursor = 'col-resize';
+
+        const onMove = (ev) => {
+          const nextW = Math.max(140, Math.min(380, Math.round(startW + (ev.clientX - startX))));
+          timelineContainer.style.setProperty('--track-header-w', `${nextW}px`);
+        };
+        const onUp = () => {
+          headerResizer.classList.remove('dragging');
+          document.body.style.cursor = '';
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+          localStorage.setItem('lightaf_track_header_w', String(timelineHeaders.offsetWidth || startW));
+          renderTimeline();
+        };
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+      });
+    }
 
     $('btnSelectAllLib').addEventListener('click', () => {
       state.selectedLibIds = getFilteredLibraryItems().map((i) => i.id);
@@ -2652,7 +2773,7 @@
       const btn = $('btnThemeToggle');
       btn.classList.toggle('active', isLight);
       btn.setAttribute('aria-pressed', String(isLight));
-      $('themeToggleLabel').textContent = isLight ? '☀ Light' : '🌙 Dark';
+      $('themeToggleLabel').textContent = isLight ? 'Light' : 'Dark';
       const logoSrc = isLight ? '/logo-light.png' : '/logo.png';
       const brandLogo = document.querySelector('.brand-logo');
       if (brandLogo) brandLogo.src = logoSrc;
@@ -2714,6 +2835,7 @@
 
       state.pxPerSec = newPx;
       $('zoomSlider').value = state.pxPerSec;
+      syncSliderFill($('zoomSlider'));
       renderTimeline();
 
       if (anchorClientX !== null) {
@@ -3201,6 +3323,11 @@
   }
 
   // --- Boot ---
+  document.addEventListener('input', (e) => {
+    if (e.target && e.target.matches('input[type="range"].slider')) {
+      syncSliderFill(e.target);
+    }
+  });
   initControls();
   initDiagnosticsControls();
   bindInspectorInputs();
@@ -3209,6 +3336,7 @@
   initTimelineMarquee();
   initPreviewCanvasDrag();
   updateUndoRedoButtons();
+  syncAllSliders();
   loadLibrary().then(handleInitialImportParam);
   renderTimeline();
   drawPreviewFrame();
