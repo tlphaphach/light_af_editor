@@ -767,6 +767,10 @@ const server = http.createServer(async (req, res) => {
             stderrTail: err.stderrTail,
             width: body.width,
             height: body.height,
+            clipCount: Array.isArray(body.clips) ? body.clips.length : 0,
+            inputCount: err.exportMeta ? err.exportMeta.inputCount : undefined,
+            cmdLength: err.exportMeta ? err.exportMeta.cmdLength : undefined,
+            deduplicatedInputs: err.exportMeta ? err.exportMeta.deduplicatedInputs : undefined,
           });
           job.status = 'error';
           job.error = err.message || 'Export failed';

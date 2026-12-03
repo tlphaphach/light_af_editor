@@ -2,6 +2,14 @@
 
 All notable changes to **LightAF Editor** are documented in this file.
 
+## [2.0.1-beta.1] - 2026-12-04
+
+### Fixed
+- **Windows Large-Timeline Export (`spawn ENAMETOOLONG`, #8)**: Moved FFmpeg export filtergraphs from inline `-filter_complex` CLI arguments to temporary `-filter_complex_script` files (cleaned up automatically after export), shortened per-clip `-i` arguments by spawning FFmpeg with `cwd` set to `data/library`, and added an automatic input-deduplication fallback (`split` / `asplit`) when estimated command-line length approaches Windows's 32,767-character limit.
+
+### Added
+- **Export Failure Diagnostics & Regression Tests (`test/export-enametoolong.test.js`)**: Enriched `backend/export.failed` log entries with `clipCount`, `inputCount`, `cmdLength`, and `deduplicatedInputs` metadata, and added automated `node --test` coverage for high-clip-count (>32 KB inline filtergraph) exports and deduplicated-input fallback.
+
 ## [2.0.0] - 2026-12-03
 
 ### Added
