@@ -2,6 +2,15 @@
 
 All notable changes to **LightAF Editor** are documented in this file.
 
+## [2.0.1-beta.2] - 2026-12-04
+
+### Fixed
+- **FFmpeg Memory Overload & PC Freeze on Large/Zoomed Timelines (`ffmpeg-helper.js`)**: Added viewport-aware crop-before-scale (`computeViewportCropAndScale`) so heavily zoomed clips (`scale > 100%`, e.g. `500%`) crop off-screen pixels before scaling, skipped unnecessary `format=rgba` conversions on opaque clips, switched to input-side `-ss`/`-t` seeking, and added frame-aligned chunked video rendering (`<= 16` visual inputs per chunk) with a single `-vn` audio pass and lossless `-c:v copy` concatenation for timelines exceeding 20 active visual media clips.
+- **Duplicate Concurrent Exports & Uncancellable Modal (`server.js`, `public/index.html`, `public/app.js`)**: Enforced a single active export job on `POST /api/export` (`409 Conflict` if already running), added `POST /api/export/:jobId/cancel` to terminate `ffmpeg.exe` and clean up partial files, disabled **`Start Export`** and hid the config footer as soon as rendering starts, and added a **`Cancel Export`** button in the progress view.
+
+### Added
+- **Chunked Export, Crop-Before-Scale & Cancellation Tests (`test/export-enametoolong.test.js`)**: Added automated `node --test` coverage for `computeViewportCropAndScale`, chunked video + single audio pass exports, and `AbortController` export cancellation.
+
 ## [2.0.1-beta.1] - 2026-12-04
 
 ### Fixed

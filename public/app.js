@@ -2481,15 +2481,93 @@
   }
 
   let activeExportPoll = null;
+  let activeExportJobId = null;
+  let isExportSubmitting = false;
+
+  function stopExportPoll() {
+    if (activeExportPoll) {
+      clearInterval(activeExportPoll);
+      activeExportPoll = null;
+    }
+  }
+
+  function pollExportJob(jobId) {
+    stopExportPoll();
+    activeExportJobId = jobId;
+    const bar = $('exportProgressBar');
+    const statusText = $('exportStatusText');
+    const runningActions = $('exportRunningActions');
+    const doneActions = $('exportDoneActions');
+    const errorActions = $('exportErrorActions');
+    const cancelBtn = $('btnCancelActiveExport');
+    const startBtn = $('btnStartExport');
+
+    if (runningActions) runningActions.classList.remove('hidden');
+    if (cancelBtn) {
+      cancelBtn.disabled = false;
+      cancelBtn.textContent = 'Cancel Export';
+    }
+
+    activeExportPoll = setInterval(async () => {
+      try {
+        const r = await fetch(`/api/export/${jobId}`);
+        if (!r.ok) return;
+        const job = await r.json();
+        bar.style.width = `${job.progress || 0}%`;
+        statusText.textContent = job.message || 'Rendering...';
+
+        if (job.status === 'done') {
+          stopExportPoll();
+          activeExportJobId = null;
+          isExportSubmitting = false;
+          if (startBtn) startBtn.disabled = false;
+          if (runningActions) runningActions.classList.add('hidden');
+          $('exportModalTitle').textContent = 'Export Complete';
+          const dl = $('btnDownloadExport');
+          dl.href = job.downloadUrl;
+          dl.download = job.filename;
+          doneActions.classList.remove('hidden');
+        } else if (job.status === 'error') {
+          stopExportPoll();
+          activeExportJobId = null;
+          isExportSubmitting = false;
+          if (startBtn) startBtn.disabled = false;
+          if (runningActions) runningActions.classList.add('hidden');
+          $('exportModalTitle').textContent = 'Export Failed';
+          statusText.textContent = `Error: ${job.error || 'Export failed'}`;
+          if (errorActions) errorActions.classList.remove('hidden');
+          markErrorIndicator();
+        } else if (job.status === 'cancelled') {
+          stopExportPoll();
+          activeExportJobId = null;
+          isExportSubmitting = false;
+          if (startBtn) startBtn.disabled = false;
+          if (runningActions) runningActions.classList.add('hidden');
+          $('exportModalTitle').textContent = 'Export Cancelled';
+          statusText.textContent = 'Export cancelled';
+        }
+      } catch {}
+    }, 500);
+  }
 
   function openExportModal() {
     if (!state.project.clips.length) {
       return showToast('Add at least one clip to the timeline before exporting.');
     }
     pausePlayback();
+    if (activeExportJobId || isExportSubmitting) {
+      $('exportModalTitle').textContent = 'Exporting Video';
+      $('exportConfigView').classList.add('hidden');
+      $('exportFooterBar').classList.add('hidden');
+      $('exportProgressView').classList.remove('hidden');
+      $('exportModal').classList.remove('hidden');
+      return;
+    }
     $('exportModalTitle').textContent = 'Export Settings';
     $('exportConfigView').classList.remove('hidden');
+    $('exportFooterBar').classList.remove('hidden');
     $('exportProgressView').classList.add('hidden');
+    $('btnStartExport').disabled = false;
     $('exportFpsSelect').value = String(state.project.exportFps || 'auto');
     $('exportUpscaleSelect').value = state.project.upscaleMode || 'off';
     $('exportSharpenSelect').value = state.project.upscaleSharpen || 'cas';
@@ -2498,9 +2576,13 @@
   }
 
   async function startExport() {
+    if (isExportSubmitting || activeExportJobId) {
+      return;
+    }
     if (!state.project.clips.length) {
       return showToast('Add at least one clip to the timeline before exporting.');
     }
+    isExportSubmitting = true;
     pausePlayback();
     state.project.name = $('projectName').value.trim() || 'Untitled Video';
     const rawFps = $('exportFpsSelect').value;
@@ -2514,56 +2596,83 @@
     const modal = $('exportModal');
     const bar = $('exportProgressBar');
     const statusText = $('exportStatusText');
+    const runningActions = $('exportRunningActions');
     const doneActions = $('exportDoneActions');
     const errorActions = $('exportErrorActions');
+    const startBtn = $('btnStartExport');
+    const footerBar = $('exportFooterBar');
+
+    if (startBtn) startBtn.disabled = true;
+    if (footerBar) footerBar.classList.add('hidden');
+
     $('exportModalTitle').textContent = 'Exporting Video';
     $('exportConfigView').classList.add('hidden');
     $('exportProgressView').classList.remove('hidden');
     bar.style.width = '3%';
     statusText.textContent = `Starting FFmpeg render (${info.outW}×${info.outH} @ ${info.resolvedFps}fps)...`;
+    if (runningActions) runningActions.classList.remove('hidden');
     doneActions.classList.add('hidden');
     if (errorActions) errorActions.classList.add('hidden');
     modal.classList.remove('hidden');
 
-    if (activeExportPoll) {
-      clearInterval(activeExportPoll);
-      activeExportPoll = null;
-    }
+    stopExportPoll();
 
-    const res = await fetch('/api/export', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(state.project),
-    });
-    if (!res.ok) {
-      statusText.textContent = 'Failed to start export.';
-      return;
-    }
-    const { jobId } = await res.json();
-
-    activeExportPoll = setInterval(async () => {
-      const r = await fetch(`/api/export/${jobId}`);
-      const job = await r.json();
-      bar.style.width = `${job.progress || 0}%`;
-      statusText.textContent = job.message || 'Rendering...';
-
-      if (job.status === 'done') {
-        clearInterval(activeExportPoll);
-        activeExportPoll = null;
-        $('exportModalTitle').textContent = 'Export Complete';
-        const dl = $('btnDownloadExport');
-        dl.href = job.downloadUrl;
-        dl.download = job.filename;
-        doneActions.classList.remove('hidden');
-      } else if (job.status === 'error') {
-        clearInterval(activeExportPoll);
-        activeExportPoll = null;
-        $('exportModalTitle').textContent = 'Export Failed';
-        statusText.textContent = `Error: ${job.error || 'Export failed'}`;
-        if (errorActions) errorActions.classList.remove('hidden');
-        markErrorIndicator();
+    try {
+      const res = await fetch('/api/export', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(state.project),
+      });
+      if (res.status === 409) {
+        const conflict = await res.json().catch(() => ({}));
+        if (conflict.activeJobId) {
+          showToast('An export is already running.');
+          pollExportJob(conflict.activeJobId);
+          return;
+        }
       }
-    }, 500);
+      if (!res.ok) {
+        isExportSubmitting = false;
+        if (startBtn) startBtn.disabled = false;
+        if (runningActions) runningActions.classList.add('hidden');
+        $('exportModalTitle').textContent = 'Export Failed';
+        statusText.textContent = 'Failed to start export.';
+        if (errorActions) errorActions.classList.remove('hidden');
+        return;
+      }
+      const { jobId } = await res.json();
+      pollExportJob(jobId);
+    } catch {
+      isExportSubmitting = false;
+      if (startBtn) startBtn.disabled = false;
+      if (runningActions) runningActions.classList.add('hidden');
+      $('exportModalTitle').textContent = 'Export Failed';
+      statusText.textContent = 'Failed to start export.';
+      if (errorActions) errorActions.classList.remove('hidden');
+    }
+  }
+
+  async function cancelActiveExport() {
+    if (!activeExportJobId) return;
+    const cancelBtn = $('btnCancelActiveExport');
+    const runningActions = $('exportRunningActions');
+    const startBtn = $('btnStartExport');
+    if (cancelBtn) {
+      cancelBtn.disabled = true;
+      cancelBtn.textContent = 'Cancelling...';
+    }
+    const jobIdToCancel = activeExportJobId;
+    try {
+      await fetch(`/api/export/${jobIdToCancel}/cancel`, { method: 'POST' });
+    } catch {}
+    stopExportPoll();
+    activeExportJobId = null;
+    isExportSubmitting = false;
+    if (startBtn) startBtn.disabled = false;
+    if (runningActions) runningActions.classList.add('hidden');
+    $('exportModalTitle').textContent = 'Export Cancelled';
+    $('exportStatusText').textContent = 'Export cancelled';
+    showToast('Export cancelled');
   }
 
   // --- Wire UI Controls ---
@@ -2678,6 +2787,7 @@
 
     $('btnExport').addEventListener('click', openExportModal);
     $('btnStartExport').addEventListener('click', startExport);
+    $('btnCancelActiveExport').addEventListener('click', cancelActiveExport);
     $('btnCancelExportConfig').addEventListener('click', () => $('exportModal').classList.add('hidden'));
     $('btnExportAgain').addEventListener('click', openExportModal);
     $('btnExportTryAgain').addEventListener('click', openExportModal);
